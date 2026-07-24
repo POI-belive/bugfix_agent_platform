@@ -1,0 +1,81 @@
+name: bugfix-agent-platform
+
+services:
+  hermes-shared:
+    image: ${HERMES_IMAGE:-nousresearch/hermes-agent:latest}
+    command: ["gateway", "run"]
+    restart: unless-stopped
+    environment:
+      API_SERVER_ENABLED: "true"
+      API_SERVER_HOST: "0.0.0.0"
+      API_SERVER_KEY: ${BUGFIX_HERMES_API_KEY:?请配置 BUGFIX_HERMES_API_KEY}
+      API_SERVER_MODEL_NAME: bugfix-shared
+      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:?请配置 DEEPSEEK_API_KEY}
+      DEEPSEEK_BASE_URL: ${DEEPSEEK_BASE_URL:-https://api.deepseek.com}
+      HERMES_SKIP_CONFIG_MIGRATION: "1"
+      HERMES_UID: ${HERMES_UID:-1000}
+      HERMES_GID: ${HERMES_GID:-1000}
+    ports:
+      - "127.0.0.1:8642:8642"
+    volumes:
+      - hermes-shared-data:/opt/data
+      - ../hermes/config.yaml:/opt/data/config.yaml:ro
+      - ../../skills/project:/opt/bugfix/skills/project:ro
+      - ../../backend/.runtime/workspaces:/workspace-data:rw
+    networks:
+      - agent-net
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8642/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  sandbox-runner:
+    build:
+      context: ../..
+      dockerfile: deploy/docker/sandbox-runner.Dockerfile
+    restart: unless-stopped
+    read_only: true
+    environment:
+      SANDBOX_API_KEY: ${BUGFIX_SANDBOX_API_KEY:?请配置 BUGFIX_SANDBOX_API_KEY}
+      SANDBOX_HOST_WORKSPACE_ROOT: ${BUGFIX_HOST_WORKSPACE_ROOT:?请配置工作区绝对路径}
+      SANDBOX_ALLOWED_IMAGES: ${BUGFIX_SANDBOX_IMAGE:-bugfix-python-test:0.1.0}
+      SANDBOX_MEMORY_LIMIT: 1g
+      SANDBOX_CPU_LIMIT: "1.0"
+      SANDBOX_PIDS_LIMIT: "256"
+    ports:
+      - "127.0.0.1:8090:8090"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ${BUGFIX_HOST_WORKSPACE_ROOT}:${BUGFIX_HOST_WORKSPACE_ROOT}:ro
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=128m
+    networks:
+      - agent-net
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8090/health')",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  python-test-image:
+    image: bugfix-python-test:0.1.0
+    build:
+      context: ../..
+      dockerfile: deploy/docker/python-test.Dockerfile
+    profiles:
+      - build
+    command: ["python", "--version"]
+
+volumes:
+  hermes-shared-data:
+
+networks:
+  agent-net:
+    internal: false

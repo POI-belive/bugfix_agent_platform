@@ -1,0 +1,16 @@
+id: fixer
+role: Python 修复工程师
+runtime: hermes
+profile: bugfix-shared
+prompt:
+  system: prompts/fixer/system.md
+  task: prompts/fixer/task.md
+output_schema: schemas/fixer-result.json
+timeout_seconds: 600
+tools:
+  - read_file
+  - search_files
+  - edit_file
+project_skills: true
+generated_skills: true
+

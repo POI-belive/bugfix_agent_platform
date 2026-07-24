@@ -1,0 +1,16 @@
+id: investigator
+role: 代码调查工程师
+runtime: hermes
+profile: bugfix-shared
+prompt:
+  system: prompts/investigator/system.md
+  task: prompts/investigator/task.md
+output_schema: schemas/investigator-result.json
+timeout_seconds: 300
+tools:
+  - read_file
+  - search_files
+  - run_tests_readonly
+project_skills: true
+generated_skills: true
+

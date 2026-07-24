@@ -1,0 +1,15 @@
+id: reviewer
+role: 独立代码审查工程师
+runtime: hermes
+profile: bugfix-shared
+prompt:
+  system: prompts/reviewer/system.md
+  task: prompts/reviewer/task.md
+output_schema: schemas/reviewer-result.json
+timeout_seconds: 300
+tools:
+  - read_file
+  - search_files
+project_skills: true
+generated_skills: true
+

@@ -1,0 +1,5 @@
+langgraph>=1.0,<2.0
+fastapi>=0.115
+uvicorn[standard]>=0.30
+# Optional: install separately to launch the official LangSmith Studio integration.
+# langgraph-cli[inmem]>=0.4

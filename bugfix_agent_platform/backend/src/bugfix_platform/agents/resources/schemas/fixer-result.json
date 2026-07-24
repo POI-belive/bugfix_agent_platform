@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["summary", "changed_files", "tests_suggested"],
+  "properties": {
+    "summary": {"type": "string"},
+    "changed_files": {"type": "array", "items": {"type": "string"}},
+    "tests_suggested": {
+      "type": "array",
+      "items": {"type": "array", "items": {"type": "string"}}
+    }
+  }
+}
+

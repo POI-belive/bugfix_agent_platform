@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["ready", "risk_level", "normalized_bug", "missing_information", "reasoning"],
+  "properties": {
+    "ready": {"type": "boolean"},
+    "risk_level": {"type": "string", "enum": ["low", "medium", "high"]},
+    "normalized_bug": {"type": "string"},
+    "missing_information": {"type": "array", "items": {"type": "string"}},
+    "reasoning": {"type": "string"}
+  }
+}
+

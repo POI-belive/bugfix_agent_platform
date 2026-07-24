@@ -1,0 +1,275 @@
+# Hermes Agent 集成设计
+
+文档状态：Draft  
+版本：0.2  
+日期：2026-07-23
+
+## 1. 定位
+
+Hermes Agent 是 Agent Runtime，不是 LangGraph 的替代品：
+
+- LangGraph 决定何时运行哪个节点、如何路由、何时暂停和如何恢复。
+- Hermes 负责在某一节点内进行推理、调用工具、访问 Skill、操作隔离工作区并返回结果。
+- 第三方模型只是 Hermes 的推理 Provider。
+
+不采用 `LangGraph -> Hermes 多 Agent 主管 -> Hermes 子 Agent` 的双重编排。主管和动态派发仍由 LangGraph 明确表达，避免两套编排状态无法对齐。
+
+## 2. 接入协议
+
+首选 Hermes API Server 的 Runs API：
+
+```text
+POST /v1/runs
+GET  /v1/runs/{run_id}
+GET  /v1/runs/{run_id}/events
+POST /v1/runs/{run_id}/stop
+POST /v1/runs/{run_id}/approval
+GET  /v1/capabilities
+GET  /health/detailed
+```
+
+选择 Runs API 而不是直接启动 Hermes CLI 的原因：
+
+- HTTP 调用不依赖终端 stdin/stdout 生命周期。
+- 支持长任务状态查询。
+- 支持 SSE 工具和生命周期事件。
+- 支持取消。
+- 支持审批。
+- 支持能力探测和健康检查。
+- Hermes 和 LangGraph 可以独立容器化、独立升级。
+
+Hermes API Server 使用 OpenAI-compatible 协议，但请求中的 `model` 字段只是展示值；实际模型由 Hermes Profile 服务端配置。因此模型切换由 Runtime 配置和 Profile 配置共同完成。
+
+## 3. Hermes Profile 策略
+
+Hermes Profile 会隔离：
+
+- 配置。
+- API Key。
+- Memory。
+- Session。
+- Skills。
+- 状态数据库。
+- 日志。
+
+候选方案：
+
+### 方案 A：单 Profile
+
+所有专业 Agent 共用一个 Hermes Profile，通过请求 `instructions` 注入不同角色 Prompt。
+
+优点：
+
+- 部署简单。
+- 只有一个 Hermes API 服务。
+- 生成 Skill 可被所有角色共享。
+
+缺点：
+
+- 分诊、修复和审查的长期记忆互相污染。
+- Skill 容易跨角色误用。
+- 难以为不同角色配置不同模型与工具权限。
+
+### 方案 B：按角色 Profile
+
+至少创建：
+
+```text
+bugfix-triage
+bugfix-supervisor
+bugfix-investigator
+bugfix-fixer
+bugfix-reviewer
+```
+
+每个 Profile 独立启动 API Server，并由 `HermesEndpointRegistry` 按 Agent Spec 选择。
+
+优点：
+
+- 角色边界清晰。
+- Prompt、模型、工具和生成 Skill 可以独立演进。
+- Reviewer 不会直接继承 Fixer 的工作记忆。
+
+缺点：
+
+- 服务和配置数量增加。
+- 需要多个端口或多个容器。
+
+已决定：第一阶段物理部署一个共享 Profile `bugfix-shared`，但采用方案 B 的接口设计。所有 Agent Spec 仍显式声明 `profile`，`HermesEndpointRegistry` 负责解析端点；后续可在不修改节点和工作流的情况下拆成多个 Profile。
+
+共享 Profile 的边界：
+
+- 角色差异由独立 Agent Spec、Prompt 和输出 Schema 表达。
+- 生成 Skill 首期可被所有角色共享。
+- Trace 必须记录 `agent_id`、Prompt Hash 和 Skill 使用情况，以便识别跨角色污染。
+- 后续发现记忆污染、工具权限冲突或模型策略差异时，再按角色迁移 Profile。
+
+## 4. Skill 隔离
+
+### 4.1 目录
+
+```text
+/opt/bugfix/skills/project/                # 镜像内或只读挂载
+/var/lib/hermes/<profile>/skills/          # Hermes 自生成，可写卷
+```
+
+Hermes 配置：
+
+```yaml
+skills:
+  write_approval: false
+  external_dirs:
+    - /opt/bugfix/skills/project
+```
+
+### 4.2 权限
+
+- 项目 Skill 使用只读 Volume Mount。
+- Hermes Profile 的本地 Skill 目录使用独立 Named Volume。
+- Hermes 可以创建、修改和删除本地生成 Skill。
+- 操作系统权限阻止 Hermes 修改项目 Skill。
+- 项目 Skill 随应用镜像版本发布和回滚。
+- 生成 Skill 随 Hermes 数据卷持续存在。
+
+### 4.3 冲突
+
+Hermes 对同名 Skill 采用本地目录优先。即使目录隔离，生成 Skill 仍可能使用与项目 Skill 相同的名称并遮蔽项目版本。
+
+建议采用命名约定：
+
+- 项目 Skill：`project-*`
+- Hermes 生成 Skill：`learned-*`
+
+本项目不人工审批 Hermes Skill 写入，但应记录：
+
+- Skill 创建/更新/删除事件。
+- Skill 内容 Hash。
+- 触发该变化的 LangGraph Run。
+- Run 使用了哪些 Skill。
+- 同名遮蔽告警。
+
+告警只做可观测性，不阻止 Hermes 自主学习。
+
+## 5. Workspace 与沙箱
+
+Hermes Profile 不是安全沙箱。工作目录与文件访问边界必须由 Docker 提供。
+
+每个 Bug Run：
+
+1. 源项目以只读方式提供给 Workspace Manager。
+2. Workspace Manager 复制到 Run Volume。
+3. Hermes 的执行工具只连接该 Run 的 Sandbox。
+4. Sandbox 只挂载 Run Workspace。
+5. 测试命令、编译和文件修改在 Sandbox 中执行。
+6. Run 完成后保留或按 TTL 清理 Volume。
+
+Hermes 不应直接获得宿主机 Docker Socket。推荐由平台提供受限的 Workspace/Test RPC 或每 Run 预创建 Sandbox。
+
+## 6. Prompt 注入
+
+Hermes API 支持在自身核心 System Prompt 之上叠加 `instructions`。平台传入：
+
+- Agent 角色。
+- 当前节点目标。
+- Bug 信息。
+- 上游结构化产物。
+- 工作区引用。
+- 允许的工具。
+- 要求的 JSON Schema。
+- 项目约束。
+
+Prompt 文件由平台管理，不写入 Hermes 自生成 Skill 目录。
+
+## 7. 输出和事件映射
+
+Hermes 事件映射到 LangGraph：
+
+| Hermes | LangGraph/Trace |
+|---|---|
+| run started | Agent node started |
+| tool progress | custom stream event |
+| token delta | messages/custom event |
+| approval required | node diagnostic 或 interrupt |
+| completed | AgentResult |
+| failed | AgentExecutionError |
+| stopping/cancelled | Run cancelled |
+
+Hermes 最终输出必须经过平台 Schema 校验。Hermes 成功退出但结构化结果不合法时，节点仍视为失败或触发格式修复重试。
+
+## 8. 模型 Provider
+
+Agent Spec 不写死模型 API：
+
+```yaml
+runtime: hermes
+profile: bugfix-shared
+model_policy: default
+```
+
+第一阶段 Provider 已确定为 DeepSeek。Hermes Profile 保存实际 Provider 和具体模型选择：
+
+```yaml
+model:
+  provider: deepseek
+  default: ${DEEPSEEK_MODEL}
+```
+
+Secret 和部署配置：
+
+```text
+DEEPSEEK_API_KEY       # 必填
+DEEPSEEK_BASE_URL      # 可选，用于兼容网关或自定义端点
+DEEPSEEK_MODEL         # 待实测后固定，不写入节点
+```
+
+Hermes 官方 Provider 配置支持 `deepseek`，并要求模型至少具备 64K 上下文。具体模型仍需要用真实 Bug、工具调用和结构化输出评测后固定；Provider 的确定不等于具体模型已经验收。
+
+截至 2026-07-23，DeepSeek 官方主模型名为：
+
+- `deepseek-v4-pro`：建议作为首轮质量基线。
+- `deepseek-v4-flash`：建议作为成本和延迟对照。
+
+旧名称 `deepseek-chat` 和 `deepseek-reasoner` 将于 2026-07-24 15:59 UTC 停用，不纳入本项目配置。V4 Pro 与 V4 Flash 官方均标注支持 Tool Calls、JSON Output 和 1M 上下文，但仍需验证 Hermes 对 Thinking Mode 多轮工具调用字段的传递是否完全兼容。
+
+至少验证：
+
+- 工具调用正确率。
+- JSON Schema 遵循率。
+- 中文 Bug 理解。
+- 代码修改能力。
+- 长上下文。
+- 并发限制和速率限制。
+- API 稳定性。
+
+## 9. 健康检查和容错
+
+- 启动时调用 `/v1/capabilities`。
+- 定时调用 `/health/detailed`。
+- 请求使用幂等 Key。
+- 节点超时后调用 Stop API。
+- 重试生成新的 Hermes Run，但保留 LangGraph Node Attempt。
+- 错误按连接、模型、工具、Schema、沙箱和取消分类。
+- Provider 不可用时可以按配置切换备用 Runtime；第一阶段可只记录，不一定启用自动切换。
+
+## 10. 已知风险
+
+- Hermes 项目版本变化较快，需要固定镜像/Commit。
+- 自动生成 Skill 会增加行为漂移。
+- 单 Profile 会造成角色间经验污染。
+- 多 Profile 会增加部署复杂度。
+- 国内模型对 Hermes 工具调用协议的支持需要实测。
+- Hermes API Server 给予完整工具访问，必须限制网络和文件边界。
+- 自动 Skill 与 Prompt/模型同时变化时，问题归因更困难。
+
+## 11. 官方参考
+
+- [Hermes API Server](https://hermes-agent.nousresearch.com/docs/user-guide/features/api-server/)
+- [Hermes Programmatic Integration](https://hermes-agent.nousresearch.com/docs/developer-guide/programmatic-integration)
+- [Hermes Profiles](https://hermes-agent.nousresearch.com/docs/user-guide/profiles/)
+- [Hermes Skills](https://hermes-agent.nousresearch.com/docs/user-guide/features/skills/)
+- [Hermes Security](https://hermes-agent.nousresearch.com/docs/user-guide/security/)
+- [Hermes Model Providers](https://hermes-agent.nousresearch.com/docs/integrations/providers)
+- [Hermes Configuring Models](https://hermes-agent.nousresearch.com/docs/user-guide/configuring-models)
+- [Hermes Environment Variables](https://hermes-agent.nousresearch.com/docs/reference/environment-variables)
+- [DeepSeek Models & Pricing](https://api-docs.deepseek.com/quick_start/pricing)
+- [DeepSeek Tool Calls](https://api-docs.deepseek.com/guides/tool_calls)

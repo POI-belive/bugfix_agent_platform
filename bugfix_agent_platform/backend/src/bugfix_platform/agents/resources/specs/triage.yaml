@@ -1,0 +1,15 @@
+id: triage
+role: Bug 分诊工程师
+runtime: hermes
+profile: bugfix-shared
+prompt:
+  system: prompts/triage/system.md
+  task: prompts/triage/task.md
+output_schema: schemas/triage-result.json
+timeout_seconds: 180
+tools:
+  - read_file
+  - search_files
+project_skills: true
+generated_skills: true
+

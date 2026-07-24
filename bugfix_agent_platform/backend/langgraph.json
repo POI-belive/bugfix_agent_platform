@@ -1,0 +1,11 @@
+{
+  "$schema": "https://langgra.ph/schema.json",
+  "dependencies": [
+    "."
+  ],
+  "graphs": {
+    "bugfix": "./src/bugfix_platform/workflows/bugfix/graph.py:graph"
+  },
+  "env": ".env"
+}
+

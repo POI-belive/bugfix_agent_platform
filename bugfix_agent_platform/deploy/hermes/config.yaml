@@ -1,0 +1,15 @@
+model:
+  provider: deepseek
+  default: deepseek-v4-pro
+
+skills:
+  # Hermes 可自主维护 /opt/data/skills，不需要人工审批。
+  write_approval: false
+  # 项目 Skill 通过 Docker 只读挂载，和生成 Skill 物理隔离。
+  external_dirs:
+    - /opt/bugfix/skills/project
+
+terminal:
+  # Hermes 已运行在受限服务容器内，不向它暴露 Docker Socket。
+  backend: local
+

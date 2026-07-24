@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["task_id", "findings", "evidence", "root_cause_hypothesis"],
+  "properties": {
+    "task_id": {"type": "string"},
+    "findings": {"type": "array", "items": {"type": "string"}},
+    "evidence": {"type": "array", "items": {"type": "string"}},
+    "root_cause_hypothesis": {"type": "string"}
+  }
+}
+

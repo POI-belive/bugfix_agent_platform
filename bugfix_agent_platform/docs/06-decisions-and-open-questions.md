@@ -1,0 +1,166 @@
+# 架构决策与待确认事项
+
+文档状态：Draft  
+版本：0.2  
+日期：2026-07-23
+
+## 1. 已确认决策
+
+### ADR-001：低耦合、高内聚
+
+状态：Accepted
+
+工作流、节点、Agent、Prompt、工具和基础设施分离。通过 Port/Adapter 和依赖注入连接。
+
+### ADR-002：LangGraph 为唯一编排控制面
+
+状态：Accepted
+
+Hermes 不接管父流程和节点路由。多 Agent 协作在 LangGraph 中明确建模。
+
+### ADR-003：使用 LangSmith Studio
+
+状态：Accepted
+
+第一阶段不开发自有前端。使用官方 Studio 进行图形化、运行、调试和人工中断。
+
+### ADR-004：开启 LangSmith Tracing
+
+状态：Accepted，待数据合规确认
+
+需求方希望上传轨迹，以长期查看执行状态、节点输入输出、错误和运行历史。
+
+### ADR-005：Hermes 为首选 Agent Runtime
+
+状态：Accepted
+
+通过 HTTP API 集成。Codex CLI 仅保留可选 Adapter 位置。
+
+### ADR-006：Skill 目录隔离
+
+状态：Accepted
+
+- 项目 Skill：版本控制、只读。
+- Hermes 生成 Skill：独立 Profile 数据目录和可写 Volume。
+- 不启用 Hermes Skill 写入审批。
+
+### ADR-007：第一阶段本地项目，目标架构面向 GitLab
+
+状态：Accepted
+
+第一阶段不实现 GitLab API，但保留 Repository、SourceControl 和 CI 端口。
+
+### ADR-008：容器化
+
+状态：Accepted
+
+项目依赖、Hermes、数据库、Redis 和执行沙箱均按 Docker 设计。
+
+### ADR-009：单用户
+
+状态：Accepted
+
+第一阶段不开发用户、角色和权限系统。
+
+### ADR-010：无 Standalone License 的开发路径
+
+状态：Accepted
+
+当前没有 `LANGGRAPH_CLOUD_LICENSE_KEY`。第一阶段使用 `langgraph dev + LangSmith Studio` 完成开发、图调试和验收；不把该开发服务器描述为测试服务器或生产环境的正式部署。
+
+### ADR-011：DeepSeek 为首个模型 Provider
+
+状态：Accepted
+
+Hermes 使用 `deepseek` Provider。`DEEPSEEK_API_KEY`、可选的 `DEEPSEEK_BASE_URL` 和具体模型名由部署配置注入，不写入节点代码。具体模型需经过工具调用、结构化输出、代码修改和稳定性评测后固定。
+
+### ADR-012：第一阶段使用共享 Hermes Profile
+
+状态：Accepted
+
+所有角色物理共用 `bugfix-shared` Profile；Agent Spec、Prompt、Schema 和 Trace 仍按角色隔离。端点注册接口按多 Profile 设计，为后续拆分保留兼容路径。
+
+### ADR-013：第一阶段仅支持 Python
+
+状态：Accepted
+
+首批样例、Sandbox 镜像、测试命令识别和项目 Skill 只覆盖 Python 项目。
+
+### ADR-014：独立 Sandbox Runner
+
+状态：Accepted
+
+使用独立 Sandbox Runner 服务为每个测试任务创建受限容器。Hermes 和 LangGraph 不直接获得宿主机 Docker Socket；只有 Runner 服务拥有受控的容器创建权限。
+
+### ADR-015：本地项目根目录白名单
+
+状态：Accepted
+
+通过 `LOCAL_PROJECTS_ROOT` 配置允许读取的宿主机根目录。源项目只读访问，运行前复制到每个 Run 独立的可写 Workspace。
+
+### ADR-016：DeepSeek V4 Pro 为默认模型
+
+状态：Accepted
+
+默认使用 `deepseek-v4-pro`，并保留 `deepseek-v4-flash` 作为成本和延迟对照模型。
+
+## 2. 阻塞问题
+
+### Q-001：Tracing 数据范围
+
+优先级：阻塞真实业务数据接入，不阻塞样例项目
+
+需要确认是否允许上传：
+
+- Bug 原文。
+- 源代码片段。
+- Prompt。
+- 模型输入输出。
+- 测试日志。
+- Diff。
+
+建议样例阶段全部开启；接入真实项目之前增加 Sanitizer、长度限制和保留策略。
+
+## 3. 非阻塞问题
+
+### Q-002：生成 Skill 生命周期
+
+目前确认不人工限制写入。仍需确定：
+
+- 永久保留还是定期归档。
+- 是否允许跨项目共享。
+- 是否需要一键清空。
+- 是否备份。
+
+建议第一阶段按 Hermes Profile 永久保留，提供运维级备份和清空命令，不提供业务审批。
+
+### Q-003：GitLab 类型
+
+已确认使用 GitLab，后续仍需确认：
+
+- GitLab.com 或公司自建。
+- API 版本。
+- Token 类型。
+- MR 审批规则。
+- CI Runner 类型。
+- 是否允许机器人账号自动合并。
+
+该问题不阻塞第一阶段。
+
+## 4. 关于“不上传轨迹会怎样”
+
+关闭 LangSmith Tracing 并不等于 Studio 完全不可用：
+
+- Studio 仍可连接本地 Agent Server。
+- 当前交互仍可在 Studio 中运行和调试。
+- 数据不会作为 LangSmith Trace 上传。
+
+但会失去或削弱：
+
+- LangSmith 中的长期运行历史。
+- 跨 Run 搜索和对比。
+- Trace 级耗时、错误和工具调用分析。
+- 数据集、评测和 Prompt 实验闭环。
+- 服务器运行的集中可观测性。
+
+当前选择开启 Tracing，因此必须把敏感数据治理纳入正式设计。

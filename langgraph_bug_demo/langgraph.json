@@ -1,0 +1,7 @@
+{
+  "dependencies": ["."],
+  "graphs": {
+    "bug_fix_workflow": "./workflow.py:GRAPH"
+  },
+  "env": ".env"
+}
