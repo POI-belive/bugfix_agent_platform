@@ -1,0 +1,352 @@
+bugfix_agent_platform/docs/01-requirements.md
+  s_00213e192e557e::t_8ab887bb1286e4 1-3,5-20,28-41,43-87,90-120,122-155,157-173
+  s_00213e192e557e::t_253fbe72b9bbfb 4,21-27,42,88-89,121,156
+langgraph_bug_demo/create_sample_project.py
+  s_00213e192e557e::t_5aeaa28bc8e6ae 1-65
+bugfix_agent_platform/backend/src/bugfix_platform/infrastructure/runtimes/hermes.py
+  s_00213e192e557e::t_e3460ae010779e 8,141,159,199
+  s_00213e192e557e::t_79d1423cece546 29-31,66-68
+  s_00213e192e557e::t_db7b673a03111b 1-7,9-28,32-65,69-140,142-158,160-198
+bugfix_agent_platform/deploy/docker/python-test.Dockerfile
+  s_00213e192e557e::t_4612a6d5af3db1 1-12
+bugfix_agent_platform/backend/src/bugfix_platform/agents/resources/schemas/fixer-result.json
+  s_00213e192e557e::t_8c970e65ffabb2 1-15
+bugfix_agent_platform/backend/src/bugfix_platform/application/__init__.py
+  s_00213e192e557e::t_9d78039fe1df92 1-2
+bugfix_agent_platform/backend/src/bugfix_platform/workflows/bugfix/progress.py
+  s_00213e192e557e::t_1babfc519cd164 1-21
+bugfix_agent_platform/sample_projects/python/division_bug/src/calculator/core.py
+  s_00213e192e557e::t_be190cc780a7a9 1-11
+bugfix_agent_platform/docs/05-development-plan.md
+  s_00213e192e557e::t_253fbe72b9bbfb 4,93,139,219-223,233-240
+  s_00213e192e557e::t_8ab887bb1286e4 1-3,5-71,78-92,94-113,119-138,140-217,224-225,228,231
+  s_00213e192e557e::t_5119b137b4c8a7 72-77,114-118,226-227,229-230,232
+  s_00213e192e557e::t_5ddb61daf7b4d9 218
+bugfix_agent_platform/backend/src/bugfix_platform/sandbox_runner/__init__.py
+  s_00213e192e557e::t_be190cc780a7a9 1-2
+bugfix_agent_platform/backend/src/bugfix_platform/agents/resources/specs/investigator.yaml
+  s_00213e192e557e::t_8c970e65ffabb2 1-16
+bugfix_agent_platform/backend/src/bugfix_platform/agents/resources/prompts/triage/task.md
+  s_00213e192e557e::t_8c970e65ffabb2 1-11
+bugfix_agent_platform/deploy/hermes/config.yaml
+  s_00213e192e557e::t_be190cc780a7a9 1-15
+langgraph_bug_demo/app.py
+  s_00213e192e557e::t_3784284b3fba17 231,262
+  s_00213e192e557e::t_42da9e6790fdd5 221-222,225,229-230
+  s_00213e192e557e::t_5aeaa28bc8e6ae 1-2,4,6-9,11-23,27-32,34-50,60-72,102-113,152-154,159,161,166-167,206,211-213,279-286
+  s_00213e192e557e::t_9f9332dd6251fd 24,58,162-163,277
+  s_00213e192e557e::t_0405c0265f0f84 191,199
+  s_00213e192e557e::t_480cf81810cec7 164,209
+  s_00213e192e557e::t_7e4cab8f6ac039 78,85,87,89
+  s_00213e192e557e::t_71713ee081e5dc 149
+  s_00213e192e557e::t_066861a485a34d 3,5,10,26,57,73-77,79,81-84,86,88,90-92,94-101,165,214,272-274
+  s_00213e192e557e::t_0d7616d8c4be0f 25,33,51-56,59,114-148,150-151,155-158,160,168-190,192-198,200-205,207-208,210,215-220,223-224,226-228,232-261,263-271,275-276,278
+  s_00213e192e557e::t_d26405444f8d76 80,93
+langgraph_bug_demo/.gitignore
+  s_00213e192e557e::t_5aeaa28bc8e6ae 1,3-4
+  s_00213e192e557e::t_b1d0f4c1a6a20b 2
+bugfix_agent_platform/backend/src/bugfix_platform/agents/resources/specs/triage.yaml
+  s_00213e192e557e::t_8c970e65ffabb2 1-15
+bugfix_agent_platform/backend/src/bugfix_platform/agents/resources/prompts/supervisor/system.md
+  s_00213e192e557e::t_8c970e65ffabb2 1-7
+bugfix_agent_platform/backend/src/bugfix_platform/agents/resources/prompts/fixer/system.md
+  s_00213e192e557e::t_8c970e65ffabb2 1-7
+bugfix_agent_platform/backend/langgraph.json
+  s_00213e192e557e::t_9d78039fe1df92 1-11
+bugfix_agent_platform/backend/src/bugfix_platform/infrastructure/__init__.py
+  s_00213e192e557e::t_db7b673a03111b 1-2
+bugfix_agent_platform/backend/tests/test_sandbox_request.py
+  s_00213e192e557e::t_9bfc5cc77357ad 1-31
+langgraph_bug_demo/README.md
+  s_00213e192e557e::t_fc19fe64c7d9b7 7,60
+  s_00213e192e557e::t_5aeaa28bc8e6ae 1-5,8-9,13-19,25-28,36-38,41,48-59,61-66,87,90-93
+  s_00213e192e557e::t_1b1fb5082d4e0e 10-12,29-31,33,67-86,88-89
+  s_00213e192e557e::t_1e9964fd407815 20-24
+  s_00213e192e557e::t_480cf81810cec7 32
+  s_00213e192e557e::t_d357b6b7937119 6,39-40,42-47
+  s_00213e192e557e::t_40954542d8e3b1 34-35
+bugfix_agent_platform/backend/src/bugfix_platform/infrastructure/artifacts/__init__.py
+  s_00213e192e557e::t_db7b673a03111b 1-6
+bugfix_agent_platform/backend/src/bugfix_platform/workflows/bugfix/nodes/common.py
+  s_00213e192e557e::t_1babfc519cd164 1-159
+bugfix_agent_platform/backend/src/bugfix_platform/workflows/bugfix/nodes/validation.py
+  s_00213e192e557e::t_1e7e361b848e21 9,12,27
+  s_00213e192e557e::t_db7f6c50d13430 24
+  s_00213e192e557e::t_1babfc519cd164 1-8,10-11,13-23,25-26,28-44
+bugfix_agent_platform/backend/tests/test_agent_catalog.py
+  s_00213e192e557e::t_9bfc5cc77357ad 1-35
+bugfix_agent_platform/backend/src/bugfix_platform/application/ports/__init__.py
+  s_00213e192e557e::t_9d78039fe1df92 1-4,6,8-13,15,17-18
+  s_00213e192e557e::t_b9216dce7df642 5,7,14,16
+bugfix_agent_platform/backend/src/bugfix_platform/agents/resources/specs/supervisor.yaml
+  s_00213e192e557e::t_8c970e65ffabb2 1-15
+bugfix_agent_platform/backend/.env.example
+  s_00213e192e557e::t_4612a6d5af3db1 30
+  s_00213e192e557e::t_9d78039fe1df92 1-29
+bugfix_agent_platform/backend/src/bugfix_platform/agents/resources/prompts/reviewer/system.md
+  s_00213e192e557e::t_8c970e65ffabb2 1-7
+bugfix_agent_platform/backend/src/bugfix_platform/infrastructure/artifacts/local.py
+  s_00213e192e557e::t_db7b673a03111b 1-38
+bugfix_agent_platform/backend/README.md
+  s_00213e192e557e::t_91c4f45becdd43 1-4
+bugfix_agent_platform/backend/src/bugfix_platform/bootstrap.py
+  s_00213e192e557e::t_1babfc519cd164 1-96
+bugfix_agent_platform/backend/src/bugfix_platform/agents/__init__.py
+  s_00213e192e557e::t_8c970e65ffabb2 1-6
+bugfix_agent_platform/backend/src/bugfix_platform/workflows/bugfix/graph.py
+  s_00213e192e557e::t_c1449d72d6b198 13
+  s_00213e192e557e::t_cf5e762cd9f466 46,57-58
+  s_00213e192e557e::t_e3460ae010779e 11,35-38
+  s_00213e192e557e::t_1babfc519cd164 1-10,12,14-34,39-45,47-56,59-68
+bugfix_agent_platform/sample_projects/python/division_bug/BUG.md
+  s_00213e192e557e::t_be190cc780a7a9 1-6
+langgraph_bug_demo/demo_cli.py
+  s_00213e192e557e::t_5aeaa28bc8e6ae 1-13,15-17,19-26
+  s_00213e192e557e::t_d357b6b7937119 14,18
+bugfix_agent_platform/backend/src/bugfix_platform/agents/resources/prompts/investigator/system.md
+  s_00213e192e557e::t_8c970e65ffabb2 1-7
+bugfix_agent_platform/backend/src/bugfix_platform/application/services/__init__.py
+  s_00213e192e557e::t_8c970e65ffabb2 1-6
+bugfix_agent_platform/scripts/start_dev.sh
+  s_00213e192e557e::t_10838eedc16dfe 1-15
+bugfix_agent_platform/backend/src/bugfix_platform/domain/models.py
+  s_00213e192e557e::t_9d78039fe1df92 1-73
+bugfix_agent_platform/docs/02-architecture.md
+  s_00213e192e557e::t_8ab887bb1286e4 1-3,5-26,28-174,176-241,244-273,275-316,319-359,361-368
+  s_00213e192e557e::t_253fbe72b9bbfb 4,27,175,242-243,274,317-318,360
+客诉驱动多智能体自动修复工作流调研报告.md
+  s_00213e192e557e::t_bf15235ab49eda 2,5-7,9,11,17,19,24-25,37-38,40,50,52,54,56,60,62,64,66,68-69,75-76,86,88,90,92,94-95,101-102,104,106,108-109,117-118,120,122,124-125,131-132,134,136,138,142
+  s_00213e192e557e::t_c5e499b7176301 143,154-155,157,191,193,195,232,234,240,242,244,246,248,255,257-258,264-265,267,273,304,306,308
+  s_00213e192e557e::t_acd54d0999f5b1 1,3-4,8,10,12-16,18,20-23,26-36,39,41-49,51,53,55,57-59,61,63,65,67,70-74,77-85,87,89,91,93,96-100,103,105,107,110-116,119,121,123,126-130,133,135,137,139-141,144-153,156,158-190,192,194,196-231,233,235-239,241,243,245,247,249-254,256,259-263,266,268-272,274-303,305,307,309
+bugfix_agent_platform/backend/pyproject.toml
+  s_00213e192e557e::t_79d1423cece546 60-65
+  s_00213e192e557e::t_9d78039fe1df92 1-8,10-27,31-40,49-59,66-70
+  s_00213e192e557e::t_e3460ae010779e 28-30
+  s_00213e192e557e::t_91c4f45becdd43 9,41-48
+bugfix_agent_platform/backend/src/bugfix_platform/workflows/bugfix/subgraphs/investigation.py
+  s_00213e192e557e::t_1babfc519cd164 1-2,5,7-12,18-19,22,28-31,33
+  s_00213e192e557e::t_db7f6c50d13430 13-17,23-27
+  s_00213e192e557e::t_cf5e762cd9f466 21,32
+  s_00213e192e557e::t_e3460ae010779e 3-4,6,20
+bugfix_agent_platform/backend/src/bugfix_platform/agents/resources/prompts/fixer/task.md
+  s_00213e192e557e::t_8c970e65ffabb2 1-13
+bugfix_agent_platform/deploy/compose/.env.example
+  s_00213e192e557e::t_be190cc780a7a9 1,4-7,9-11
+  s_00213e192e557e::t_4612a6d5af3db1 8
+  s_00213e192e557e::t_b333c8323f7f2a 2-3
+bugfix_agent_platform/backend/src/bugfix_platform/workflows/bugfix/subgraphs/validation.py
+  s_00213e192e557e::t_1babfc519cd164 1-2,5,7-9,15-16,18-19,25-32
+  s_00213e192e557e::t_db7f6c50d13430 10-14,20-24
+  s_00213e192e557e::t_e3460ae010779e 3-4,6,17
+bugfix_agent_platform/backend/src/bugfix_platform/application/ports/agent_runtime.py
+  s_00213e192e557e::t_9d78039fe1df92 1-41
+bugfix_agent_platform/backend/src/bugfix_platform/application/ports/artifacts.py
+  s_00213e192e557e::t_9d78039fe1df92 1-16
+bugfix_agent_platform/scripts/check.sh
+  s_00213e192e557e::t_10838eedc16dfe 1-18,23-31
+  s_00213e192e557e::t_09763891fbaab9 19-22
+bugfix_agent_platform/backend/src/bugfix_platform/application/errors.py
+  s_00213e192e557e::t_b9216dce7df642 1-6
+bugfix_agent_platform/backend/src/bugfix_platform/application/services/agent_service.py
+  s_00213e192e557e::t_8c970e65ffabb2 1-39,41-42,45-62,64-66
+  s_00213e192e557e::t_4612a6d5af3db1 40,43-44
+  s_00213e192e557e::t_db7b673a03111b 63
+bugfix_agent_platform/backend/tests/test_repository.py
+  s_00213e192e557e::t_9bfc5cc77357ad 1-33,35-53
+  s_00213e192e557e::t_4612a6d5af3db1 34
+bugfix_agent_platform/backend/src/bugfix_platform/application/ports/repository.py
+  s_00213e192e557e::t_4612a6d5af3db1 20-21
+  s_00213e192e557e::t_9d78039fe1df92 1-19
+bugfix_agent_platform/backend/src/bugfix_platform/infrastructure/test_runners/sandbox_http.py
+  s_00213e192e557e::t_db7b673a03111b 1-47
+bugfix_agent_platform/backend/src/bugfix_platform/agents/resources/prompts/reviewer/task.md
+  s_00213e192e557e::t_8c970e65ffabb2 1-13
+bugfix_agent_platform/backend/tests/test_hermes_runtime.py
+  s_00213e192e557e::t_9bfc5cc77357ad 1-124
+bugfix_agent_platform/scripts/start_dependencies.sh
+  s_00213e192e557e::t_4612a6d5af3db1 1-28
+bugfix_agent_platform/backend/src/bugfix_platform/agents/resources/prompts/supervisor/task.md
+  s_00213e192e557e::t_8c970e65ffabb2 1-10
+langgraph_bug_demo/.env.example
+  s_00213e192e557e::t_1b1fb5082d4e0e 1-5
+bugfix_agent_platform/backend/src/bugfix_platform/__init__.py
+  s_00213e192e557e::t_9d78039fe1df92 1-6
+bugfix_agent_platform/backend/tests/test_workflow.py
+  s_00213e192e557e::t_4612a6d5af3db1 134-156
+  s_00213e192e557e::t_9bfc5cc77357ad 1-133,157-171
+bugfix_agent_platform/README.md
+  s_00213e192e557e::t_10838eedc16dfe 3,5,7-30,38-59,68-76
+  s_00213e192e557e::t_45cb4ad18b8b26 31-37
+  s_00213e192e557e::t_8ab887bb1286e4 1-2,4,6,60-67
+bugfix_agent_platform/backend/src/bugfix_platform/agents/resources/schemas/triage-result.json
+  s_00213e192e557e::t_8c970e65ffabb2 1-14
+bugfix_agent_platform/backend/src/bugfix_platform/infrastructure/runtimes/fake.py
+  s_00213e192e557e::t_db7b673a03111b 1-115
+bugfix_agent_platform/backend/src/bugfix_platform/agents/resources/prompts/investigator/task.md
+  s_00213e192e557e::t_8c970e65ffabb2 1-10
+bugfix_agent_platform/docs/03-hermes-integration.md
+  s_00213e192e557e::t_253fbe72b9bbfb 4,98,100-106,205,207-222,225,271-273
+  s_00213e192e557e::t_8ab887bb1286e4 1-3,5-97,99,107-204,206,223-224,226,234-270
+  s_00213e192e557e::t_5ddb61daf7b4d9 227-233,274-275
+bugfix_agent_platform/backend/src/bugfix_platform/domain/__init__.py
+  s_00213e192e557e::t_9d78039fe1df92 1-20
+bugfix_agent_platform/backend/src/bugfix_platform/agents/resources/schemas/investigator-result.json
+  s_00213e192e557e::t_8c970e65ffabb2 1-13
+bugfix_agent_platform/backend/src/bugfix_platform/agents/resources/specs/reviewer.yaml
+  s_00213e192e557e::t_8c970e65ffabb2 1-15
+langgraph_bug_demo/langgraph.json
+  s_00213e192e557e::t_1b1fb5082d4e0e 1-7
+bugfix_agent_platform/docs/04-deployment.md
+  s_00213e192e557e::t_8ab887bb1286e4 1-3,5-38,40-66,68-72,74-76,78-79,83-93,95-124,129,132-187
+  s_00213e192e557e::t_253fbe72b9bbfb 4,39,77,80-82,94,125-128,130-131
+  s_00213e192e557e::t_5119b137b4c8a7 67,73
+bugfix_agent_platform/backend/src/bugfix_platform/infrastructure/test_runners/__init__.py
+  s_00213e192e557e::t_db7b673a03111b 1-7
+bugfix_agent_platform/backend/src/bugfix_platform/workflows/bugfix/subgraphs/triage.py
+  s_00213e192e557e::t_db7f6c50d13430 9,15-19
+  s_00213e192e557e::t_1babfc519cd164 1-2,5,7-8,10-11,13-14,20-23
+  s_00213e192e557e::t_e3460ae010779e 3-4,6,12
+bugfix_agent_platform/sample_projects/python/division_bug/pyproject.toml
+  s_00213e192e557e::t_be190cc780a7a9 1-13
+bugfix_agent_platform/backend/src/bugfix_platform/workflows/bugfix/subgraphs/repair.py
+  s_00213e192e557e::t_e3460ae010779e 3-4,6,12
+  s_00213e192e557e::t_db7f6c50d13430 9,15-19
+  s_00213e192e557e::t_1babfc519cd164 1-2,5,7-8,10-11,13-14,20-23
+bugfix_agent_platform/backend/src/bugfix_platform/application/ports/ci.py
+  s_00213e192e557e::t_b9216dce7df642 1-16
+bugfix_agent_platform/backend/src/bugfix_platform/application/ports/test_runner.py
+  s_00213e192e557e::t_9d78039fe1df92 1-20
+bugfix_agent_platform/skills/project/python-bugfix/SKILL.md
+  s_00213e192e557e::t_be190cc780a7a9 1-14
+bugfix_agent_platform/backend/src/bugfix_platform/workflows/__init__.py
+  s_00213e192e557e::t_1babfc519cd164 1-2
+bugfix_agent_platform/docs/07-running.md
+  s_00213e192e557e::t_4612a6d5af3db1 118,121,130-131,187-188
+  s_00213e192e557e::t_45cb4ad18b8b26 25-32
+  s_00213e192e557e::t_b333c8323f7f2a 114-115,128-129
+  s_00213e192e557e::t_10838eedc16dfe 1-24,33-113,116-117,119-120,122-127,132-186,189-223
+bugfix_agent_platform/backend/src/bugfix_platform/agents/resources/schemas/supervisor-result.json
+  s_00213e192e557e::t_8c970e65ffabb2 1-25
+langgraph_bug_demo/workflow.py
+  s_00213e192e557e::t_92c60c74ca2442 802-804,889-891,893-910,912
+  s_00213e192e557e::t_5aeaa28bc8e6ae 1-5,10-12,14-16,18-19,21-22,24-34,36,39-40,43-59,61,67,78-79,95,127,169-170,174-178,183-189,195-196,541,543-555,557-564,590,592-595,604-606,608-613,633,635-637,667,691,693-696,718,720-723,751,753-759,766-768,790-791,796-801,805-811,821-823,825-829,835-844,847-851,870-879,881-887,911,913-916,918-926,928-929,936,938-941,943-948,950-967,969-970,973-1026,1036-1039,1041,1044-1057,1059-1063
+  s_00213e192e557e::t_6aa12f53e84f60 852-861,867
+  s_00213e192e557e::t_e3d45c39c55d1a 6,20,23,41-42,620,625-628,638-666,725-728,735,741-742,744-746,748,968,971-972
+  s_00213e192e557e::t_5f038305db78d6 191-194
+  s_00213e192e557e::t_76a71512c0be92 1058
+  s_00213e192e557e::t_ae811c4a4d68b1 760-765
+  s_00213e192e557e::t_15e3f5dca6d407 792-795,812-820,834
+  s_00213e192e557e::t_54621ffd9186bb 38,190,202-211,532-533,597-598,927,930-931,937,1033,1043
+  s_00213e192e557e::t_b0bfac88b0dead 569,618,672,701,732,892
+  s_00213e192e557e::t_086536c9d975f0 669-671,673-690,692,698-700,702-717,719,729-731,733-734,736-740,743,747,749-750,752
+  s_00213e192e557e::t_480cf81810cec7 845-846,862-866,868-869
+  s_00213e192e557e::t_06f76195b216e9 7-9,13,17,60,62-66,68-77,80-94,96-108,111-125,128-168,171-173,179-182
+  s_00213e192e557e::t_d115bc4a3885db 35,212-233,463-464,466-488,496-497,511-519,523-531
+  s_00213e192e557e::t_407544c1bb1016 234-250,252-267,269-300,302-306,310-322,324-329,337-427,429-439,441-462,465,489-495,498-510,520-522
+  s_00213e192e557e::t_5993ab17ac3c00 331-336
+  s_00213e192e557e::t_6e717e68e847e3 197-201,542,556,565,607,614,668,697,724,824,880,888,917,942,949
+  s_00213e192e557e::t_9f1968e39a7a12 251,268,301,307-309,323,330,428,440
+  s_00213e192e557e::t_8fad5b6bb322eb 534-540,566-568,570-589,591,615-617,619,621-624,629-632,634
+  s_00213e192e557e::t_c447b926c409de 37,109-110,126,596,599-603,769-789,830-833,932-935,1027-1032,1035,1042
+  s_00213e192e557e::t_9f9332dd6251fd 1034,1040
+bugfix_agent_platform/backend/src/bugfix_platform/workflows/bugfix/nodes/__init__.py
+  s_00213e192e557e::t_1babfc519cd164 1-2
+bugfix_agent_platform/sample_projects/python/division_bug/src/calculator/__init__.py
+  s_00213e192e557e::t_be190cc780a7a9 1-6
+bugfix_agent_platform/backend/tests/conftest.py
+  s_00213e192e557e::t_9bfc5cc77357ad 1-67
+bugfix_agent_platform/deploy/compose/compose.yaml
+  s_00213e192e557e::t_4612a6d5af3db1 42,66-74
+  s_00213e192e557e::t_be190cc780a7a9 1-15,18-37,39-41,43-50,53-65,75-81
+  s_00213e192e557e::t_b333c8323f7f2a 16-17,38,51-52
+langgraph_bug_demo/requirements.txt
+  s_00213e192e557e::t_1e9964fd407815 1-3
+  s_00213e192e557e::t_1b1fb5082d4e0e 4-5
+bugfix_agent_platform/backend/src/bugfix_platform/workflows/bugfix/__init__.py
+  s_00213e192e557e::t_1babfc519cd164 1-6
+bugfix_agent_platform/backend/src/bugfix_platform/sandbox_runner/app.py
+  s_00213e192e557e::t_4612a6d5af3db1 94-97
+  s_00213e192e557e::t_79d1423cece546 167-168
+  s_00213e192e557e::t_be190cc780a7a9 1-8,10-93,98-166,169
+  s_00213e192e557e::t_cd76d84e5569b6 9
+bugfix_agent_platform/backend/src/bugfix_platform/agents/resources/specs/fixer.yaml
+  s_00213e192e557e::t_8c970e65ffabb2 1-16
+bugfix_agent_platform/backend/src/bugfix_platform/infrastructure/test_runners/fake.py
+  s_00213e192e557e::t_db7b673a03111b 1-35
+bugfix_agent_platform/docs/06-decisions-and-open-questions.md
+  s_00213e192e557e::t_8ab887bb1286e4 1-3,5-64,66,68,70,72,74,76,78,80,82,84,86,88,96,98,100,102,104,106,110-125,127-136,138-166
+  s_00213e192e557e::t_078d3475784ed2 89-95,97,99,101,103,105,107-108
+  s_00213e192e557e::t_6f165fa982c4ca 109,126,137
+  s_00213e192e557e::t_253fbe72b9bbfb 4,65,67,69,71,73,75,77,79,81,83,85,87
+bugfix_agent_platform/backend/src/bugfix_platform/config.py
+  s_00213e192e557e::t_9d78039fe1df92 1-40,42-82
+  s_00213e192e557e::t_4612a6d5af3db1 41
+bugfix_agent_platform/backend/src/bugfix_platform/application/ports/source_control.py
+  s_00213e192e557e::t_b9216dce7df642 1-34
+bugfix_agent_platform/backend/src/bugfix_platform/agents/resources/prompts/triage/system.md
+  s_00213e192e557e::t_8c970e65ffabb2 1-7
+bugfix_agent_platform/backend/src/bugfix_platform/workflows/bugfix/state.py
+  s_00213e192e557e::t_1babfc519cd164 1-8,21-45,50-63,157
+  s_00213e192e557e::t_db7f6c50d13430 9-20,46-49,64-156,158-164
+bugfix_agent_platform/backend/src/bugfix_platform/workflows/bugfix/routes.py
+  s_00213e192e557e::t_1e7e361b848e21 10,26
+  s_00213e192e557e::t_1babfc519cd164 1-9,11-25,27-61
+bugfix_agent_platform/backend/src/bugfix_platform/agents/resources/schemas/reviewer-result.json
+  s_00213e192e557e::t_8c970e65ffabb2 1-11
+bugfix_agent_platform/sample_projects/python/division_bug/tests/test_calculator.py
+  s_00213e192e557e::t_be190cc780a7a9 1-8
+langgraph_bug_demo/tests/test_workflow.py
+  s_00213e192e557e::t_66697ce025a2ea 147
+  s_00213e192e557e::t_745c4a5add89d3 51-59,61-63,68-72,83,170
+  s_00213e192e557e::t_06bb0988eb5df6 64-67
+  s_00213e192e557e::t_fe7d24cec5da6c 95
+  s_00213e192e557e::t_382e3386e13ece 73-82
+  s_00213e192e557e::t_5aeaa28bc8e6ae 1-4,6-7,9,13,23-47,171-174
+  s_00213e192e557e::t_cf37ba273d2d01 48-49
+  s_00213e192e557e::t_0405c0265f0f84 157
+  s_00213e192e557e::t_9d4117c2e24353 8,14-22,84-94,96-141,148
+  s_00213e192e557e::t_f30aef25802bae 144-146
+  s_00213e192e557e::t_da8ea44ac23310 60
+  s_00213e192e557e::t_93e43009b199a1 5,10-12,50,142-143,149-156,158,160-169
+  s_00213e192e557e::t_40954542d8e3b1 159
+bugfix_agent_platform/deploy/docker/sandbox-runner.Dockerfile
+  s_00213e192e557e::t_be190cc780a7a9 1-15
+bugfix_agent_platform/backend/src/bugfix_platform/infrastructure/repositories/__init__.py
+  s_00213e192e557e::t_db7b673a03111b 1-8
+bugfix_agent_platform/backend/src/bugfix_platform/workflows/bugfix/subgraphs/__init__.py
+  s_00213e192e557e::t_1babfc519cd164 1-18
+bugfix_agent_platform/backend/src/bugfix_platform/workflows/bugfix/nodes/agents.py
+  s_00213e192e557e::t_1e7e361b848e21 5,11-20,32,50,80,102,122
+  s_00213e192e557e::t_db7f6c50d13430 29,64,116
+  s_00213e192e557e::t_1babfc519cd164 1-4,6-10,21-28,30-31,33-49,51-63,65-79,81-101,103-115,117-121,123-125,130-136,141-145
+  s_00213e192e557e::t_4612a6d5af3db1 126-129,137-140
+bugfix_agent_platform/backend/src/bugfix_platform/infrastructure/repositories/local_directory.py
+  s_00213e192e557e::t_db7b673a03111b 1-5,7-85,99-123
+  s_00213e192e557e::t_4612a6d5af3db1 6,86-98
+bugfix_agent_platform/backend/src/bugfix_platform/agents/catalog.py
+  s_00213e192e557e::t_79d1423cece546 41-42,60-61,64-66,71-72,78-79
+  s_00213e192e557e::t_e3460ae010779e 7,74-77
+  s_00213e192e557e::t_8c970e65ffabb2 1-6,8-40,43-59,62-63,67-70,73,80-89
+bugfix_agent_platform/backend/src/bugfix_platform/infrastructure/runtimes/__init__.py
+  s_00213e192e557e::t_db7b673a03111b 1-7
+bugfix_agent_platform/.gitignore
+  s_00213e192e557e::t_9d78039fe1df92 1-17
+bugfix_agent_platform/backend/uv.lock
+  s_00213e192e557e::t_c1a2ac902a7972 1-2538
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.16",
+  "base_commit_sha": "fa13f46b40b2f6420173ae69e351cfa421fb16a2",
+  "prompts": {},
+  "sessions": {
+    "s_00213e192e557e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "019f7e7f-2537-7a21-bb61-79288c26154f",
+        "model": "gpt-5.6-sol"
+      },
+      "human_author": "neko <2038368045@qq.com>"
+    }
+  }
+}
