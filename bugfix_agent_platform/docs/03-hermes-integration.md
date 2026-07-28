@@ -95,14 +95,17 @@ bugfix-reviewer
 - 服务和配置数量增加。
 - 需要多个端口或多个容器。
 
-已决定：第一阶段物理部署一个共享 Profile `bugfix-shared`，但采用方案 B 的接口设计。所有 Agent Spec 仍显式声明 `profile`，`HermesEndpointRegistry` 负责解析端点；后续可在不修改节点和工作流的情况下拆成多个 Profile。
+真实修复验证后决定：第一阶段至少物理部署两个 Hermes 权限域。只读服务承载分诊、
+调查主管、调查 Agent、修复主管和 Reviewer；可写服务承载代码 Fixer 与测试工程师。
+后端通过 Runtime 路由，后续可在不修改节点和工作流的情况下继续按角色拆分。
 
-共享 Profile 的边界：
+两个权限域的边界：
 
 - 角色差异由独立 Agent Spec、Prompt 和输出 Schema 表达。
-- 生成 Skill 首期可被所有角色共享。
+- 生成 Skill 通过独立共享卷供所有角色使用。
+- 工作区分别以 `ro` 和 `rw` 挂载，不能用 Prompt 代替文件系统权限。
 - Trace 必须记录 `agent_id`、Prompt Hash 和 Skill 使用情况，以便识别跨角色污染。
-- 后续发现记忆污染、工具权限冲突或模型策略差异时，再按角色迁移 Profile。
+- 会话键包含节点 ID，避免迭代之间继承不必要的工具路径和上下文。
 
 ## 4. Skill 隔离
 
@@ -250,6 +253,15 @@ Hermes 官方 Provider 配置支持 `deepseek`，并要求模型至少具备 64K
 - 重试生成新的 Hermes Run，但保留 LangGraph Node Attempt。
 - 错误按连接、模型、工具、Schema、沙箱和取消分类。
 - Provider 不可用时可以按配置切换备用 Runtime；第一阶段可只记录，不一定启用自动切换。
+
+平台已经实现统一重试装饰器：
+
+- Agent YAML 可覆盖最大次数、初始等待、最大等待、倍率和抖动。
+- 只重试 Adapter 明确标记为 `RetryableExternalServiceError` 的错误。
+- Hermes 连接失败、429、5xx 和明确的上游暂时故障允许重试。
+- 每次重试通过 Custom Stream 发出 `retry_scheduled` 事件。
+- 达到上限后抛出带服务名、尝试次数和最后错误的 `RetryExhaustedError`。
+- 取消信号不被重试层吞掉，仍由 LangGraph/Hermes Stop 机制处理。
 
 ## 10. 已知风险
 

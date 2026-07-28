@@ -68,6 +68,10 @@ class FakeAgentRuntime:
         """提供能覆盖完整 Happy Path 的默认输出。"""
 
         context = request.metadata.get("context", {})
+        if agent_id == "fixer":
+            return FakeAgentRuntime._apply_default_code_fix(request)
+        if agent_id == "test_engineer":
+            return FakeAgentRuntime._apply_default_test_fix(request)
         outputs: dict[str, dict[str, Any]] = {
             "triage": {
                 "ready": True,
@@ -97,14 +101,38 @@ class FakeAgentRuntime:
                 "evidence": ["样例证据：src 与 tests 目录需要联合检查。"],
                 "root_cause_hypothesis": "边界条件处理与预期不一致。",
             },
-            "fixer": {
-                "summary": "Fake Runtime 不修改文件，仅用于验证工作流控制逻辑。",
-                "changed_files": [],
-                "tests_suggested": [["python", "-m", "pytest", "-q"]],
+            "repair_supervisor": {
+                "strategy": "生产代码与回归测试由两个写入 Agent 顺序完成。",
+                "code_tasks": [
+                    {
+                        "id": "fix-zero-division",
+                        "objective": "除数为零时抛出 ValueError。",
+                        "target_files": ["src/calculator/core.py"],
+                        "constraints": ["不得修改测试文件"],
+                    }
+                ],
+                "test_tasks": [
+                    {
+                        "id": "test-zero-division",
+                        "objective": "增加除零回归测试。",
+                        "scenarios": ["整数零", "浮点零", "负零"],
+                        "target_files": ["tests/test_calculator.py"],
+                    }
+                ],
+                "acceptance_criteria": [
+                    "除数为零时抛出 ValueError",
+                    "现有测试和新增测试全部通过",
+                ],
+                "forbidden_changes": [".env", "依赖锁文件"],
             },
             "reviewer": {
                 "approved": True,
-                "summary": "Fake Runtime 审查通过。",
+                "summary": "Fake Runtime 代码审查通过。",
+                "findings": [],
+            },
+            "test_reviewer": {
+                "approved": True,
+                "summary": "Fake Runtime 测试审查通过。",
                 "findings": [],
             },
         }
@@ -113,3 +141,57 @@ class FakeAgentRuntime:
         except KeyError as exc:
             raise ValueError(f"没有为 Agent {agent_id!r} 配置 Fake 输出") from exc
 
+    @staticmethod
+    def _apply_default_code_fix(request: AgentRequest) -> dict[str, Any]:
+        """在测试工作区中幂等模拟代码工程师的真实修改。"""
+
+        relative = "src/calculator/core.py"
+        target = request.workspace.host_path / relative
+        if target.is_file():
+            content = target.read_text(encoding="utf-8")
+            content = content.replace(
+                "        # 故意保留的 Bug：返回 0 会掩盖调用方输入错误。\n"
+                "        return 0\n",
+                '        raise ValueError("除数不能为零")\n',
+            )
+            target.write_text(content, encoding="utf-8")
+        return {
+            "summary": "已将除零静默返回改为抛出 ValueError。",
+            "changed_files": [relative],
+            "tests_suggested": [["python", "-m", "pytest", "-q"]],
+        }
+
+    @staticmethod
+    def _apply_default_test_fix(request: AgentRequest) -> dict[str, Any]:
+        """在测试工作区中幂等模拟测试工程师补充回归测试。"""
+
+        relative = "tests/test_calculator.py"
+        target = request.workspace.host_path / relative
+        if target.is_file():
+            content = target.read_text(encoding="utf-8")
+            if "import pytest" not in content:
+                content = content.replace(
+                    "from calculator import safe_divide\n",
+                    "import pytest\n\nfrom calculator import safe_divide\n",
+                )
+            if "test_safe_divide_by_zero" not in content:
+                content += (
+                    "\n\n@pytest.mark.parametrize(\"divisor\", [0, 0.0, -0.0])\n"
+                    "def test_safe_divide_by_zero(divisor: float) -> None:\n"
+                    "    with pytest.raises(ValueError):\n"
+                    "        safe_divide(10, divisor)\n"
+                )
+            target.write_text(content, encoding="utf-8")
+        return {
+            "summary": "已补充整数零、浮点零和负零的参数化回归测试。",
+            "changed_files": [relative],
+            "tests_suggested": [
+                [
+                    "python",
+                    "-m",
+                    "pytest",
+                    "-q",
+                    "tests/test_calculator.py",
+                ]
+            ],
+        }

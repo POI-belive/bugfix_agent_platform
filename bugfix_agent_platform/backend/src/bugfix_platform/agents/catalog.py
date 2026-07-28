@@ -18,6 +18,16 @@ class PromptSpec(BaseModel):
     task: str
 
 
+class RetrySpec(BaseModel):
+    """单个 Agent 可覆盖的平台默认重试策略。"""
+
+    max_attempts: int = Field(default=3, ge=1, le=10)
+    initial_delay_seconds: float = Field(default=1.0, ge=0, le=60)
+    max_delay_seconds: float = Field(default=15.0, ge=0, le=300)
+    multiplier: float = Field(default=2.0, ge=1, le=10)
+    jitter_ratio: float = Field(default=0.1, ge=0, le=1)
+
+
 class AgentSpec(BaseModel):
     """从 YAML 加载的专业 Agent 配置。"""
 
@@ -28,6 +38,7 @@ class AgentSpec(BaseModel):
     prompt: PromptSpec
     output_schema: str
     timeout_seconds: float = Field(default=300, gt=0)
+    retry: RetrySpec = Field(default_factory=RetrySpec)
     tools: list[str] = Field(default_factory=list)
     project_skills: bool = True
     generated_skills: bool = True

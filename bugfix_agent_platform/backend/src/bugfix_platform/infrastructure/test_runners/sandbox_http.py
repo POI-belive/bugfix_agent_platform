@@ -2,8 +2,15 @@
 
 from __future__ import annotations
 
+import hashlib
+import json
+
 import httpx
 
+from bugfix_platform.application.errors import (
+    ExternalServiceError,
+    RetryableExternalServiceError,
+)
 from bugfix_platform.domain.models import TestReport, WorkspaceRef
 
 
@@ -33,15 +40,40 @@ class SandboxHttpTestRunner:
     ) -> TestReport:
         """以 Run 相对路径调用 Runner，避免传入任意宿主路径。"""
 
-        response = await self._client.post(
-            "/v1/tests/run",
-            json={
-                "workspace_relative": f"{workspace.run_id}/project",
-                "command": command,
-                "timeout_seconds": timeout_seconds,
-                "image": self._image,
-                "network_enabled": False,
-            },
-        )
-        response.raise_for_status()
+        command_hash = hashlib.sha256(
+            json.dumps(command, ensure_ascii=False).encode("utf-8")
+        ).hexdigest()
+        try:
+            response = await self._client.post(
+                "/v1/tests/run",
+                json={
+                    "workspace_relative": f"{workspace.run_id}/project",
+                    "command": command,
+                    "timeout_seconds": timeout_seconds,
+                    "image": self._image,
+                    "network_enabled": False,
+                },
+                headers={
+                    "Idempotency-Key": f"{workspace.run_id}:test:{command_hash}"
+                },
+            )
+        except (httpx.ConnectError, httpx.ConnectTimeout) as exc:
+            # 只重试尚未建立连接的情况；ReadTimeout 可能意味着测试仍在服务端运行。
+            raise RetryableExternalServiceError(
+                "SANDBOX_CONNECT_ERROR",
+                str(exc),
+                service="sandbox",
+            ) from exc
+        if response.status_code in {502, 503, 504}:
+            raise RetryableExternalServiceError(
+                f"SANDBOX_HTTP_{response.status_code}",
+                response.text[-2000:],
+                service="sandbox",
+            )
+        if response.is_error:
+            raise ExternalServiceError(
+                f"SANDBOX_HTTP_{response.status_code}",
+                response.text[-2000:],
+                service="sandbox",
+            )
         return TestReport.model_validate(response.json())

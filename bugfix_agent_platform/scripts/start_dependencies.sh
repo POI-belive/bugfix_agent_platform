@@ -20,7 +20,7 @@ docker compose \
 docker compose \
   --env-file "${compose_root}/.env" \
   -f "${compose_root}/compose.yaml" \
-  up -d --build hermes-shared sandbox-runner
+  up -d --build hermes-readonly hermes-fixer sandbox-runner
 
 docker compose \
   --env-file "${compose_root}/.env" \

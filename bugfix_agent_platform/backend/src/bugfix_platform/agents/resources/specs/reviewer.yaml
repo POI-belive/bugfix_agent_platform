@@ -7,9 +7,6 @@ prompt:
   task: prompts/reviewer/task.md
 output_schema: schemas/reviewer-result.json
 timeout_seconds: 300
-tools:
-  - read_file
-  - search_files
-project_skills: true
-generated_skills: true
-
+tools: []
+project_skills: false
+generated_skills: false

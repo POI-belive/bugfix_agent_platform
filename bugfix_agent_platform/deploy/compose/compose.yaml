@@ -1,7 +1,19 @@
 name: bugfix-agent-platform
 
 services:
-  hermes-shared:
+  hermes-skill-init:
+    image: ${HERMES_IMAGE:-nousresearch/hermes-agent:latest}
+    user: "0:0"
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - >-
+        mkdir -p /opt/data/skills &&
+        chown -R ${HERMES_UID:-1000}:${HERMES_GID:-1000} /opt/data/skills
+    restart: "no"
+    volumes:
+      - hermes-generated-skills:/opt/data/skills
+
+  hermes-readonly:
     image: ${HERMES_IMAGE:-nousresearch/hermes-agent:latest}
     command: ["gateway", "run"]
     restart: unless-stopped
@@ -9,7 +21,7 @@ services:
       API_SERVER_ENABLED: "true"
       API_SERVER_HOST: "0.0.0.0"
       API_SERVER_KEY: ${BUGFIX_HERMES_API_KEY:?请配置 BUGFIX_HERMES_API_KEY}
-      API_SERVER_MODEL_NAME: bugfix-shared
+      API_SERVER_MODEL_NAME: bugfix-readonly
       DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:?请配置 DEEPSEEK_API_KEY}
       DEEPSEEK_BASE_URL: ${DEEPSEEK_BASE_URL:-https://api.deepseek.com}
       HERMES_SKIP_CONFIG_MIGRATION: "1"
@@ -18,12 +30,51 @@ services:
     ports:
       - "127.0.0.1:8642:8642"
     volumes:
-      - hermes-shared-data:/opt/data
+      - hermes-readonly-data:/opt/data
+      - hermes-generated-skills:/opt/data/skills
+      - ../hermes/config.yaml:/opt/data/config.yaml:ro
+      - ../../skills/project:/opt/bugfix/skills/project:ro
+      - ../../backend/.runtime/workspaces:/workspace-data:ro
+    networks:
+      - agent-net
+    depends_on:
+      hermes-skill-init:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8642/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  hermes-fixer:
+    image: ${HERMES_IMAGE:-nousresearch/hermes-agent:latest}
+    command: ["gateway", "run"]
+    restart: unless-stopped
+    environment:
+      API_SERVER_ENABLED: "true"
+      API_SERVER_HOST: "0.0.0.0"
+      API_SERVER_KEY: ${BUGFIX_HERMES_API_KEY:?请配置 BUGFIX_HERMES_API_KEY}
+      API_SERVER_MODEL_NAME: bugfix-fixer
+      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:?请配置 DEEPSEEK_API_KEY}
+      DEEPSEEK_BASE_URL: ${DEEPSEEK_BASE_URL:-https://api.deepseek.com}
+      HERMES_SKIP_CONFIG_MIGRATION: "1"
+      HERMES_UID: ${HERMES_UID:-1000}
+      HERMES_GID: ${HERMES_GID:-1000}
+      # 允许写入 Agent 使用标准文件工具操作隔离工作区。
+      HERMES_WRITE_SAFE_ROOT: /workspace-data
+    ports:
+      - "127.0.0.1:8643:8642"
+    volumes:
+      - hermes-fixer-data:/opt/data
+      - hermes-generated-skills:/opt/data/skills
       - ../hermes/config.yaml:/opt/data/config.yaml:ro
       - ../../skills/project:/opt/bugfix/skills/project:ro
       - ../../backend/.runtime/workspaces:/workspace-data:rw
     networks:
       - agent-net
+    depends_on:
+      hermes-skill-init:
+        condition: service_completed_successfully
     healthcheck:
       test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8642/health"]
       interval: 10s
@@ -74,7 +125,9 @@ services:
     command: ["python", "--version"]
 
 volumes:
-  hermes-shared-data:
+  hermes-readonly-data:
+  hermes-fixer-data:
+  hermes-generated-skills:
 
 networks:
   agent-net:

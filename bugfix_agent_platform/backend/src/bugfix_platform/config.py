@@ -26,12 +26,22 @@ class Settings(BaseSettings):
     agent_runtime: Literal["fake", "hermes"] = "fake"
     test_runner: Literal["fake", "sandbox_http"] = "fake"
     max_repair_iterations: int = Field(default=3, ge=1, le=10)
+    min_validation_reviewers: int = Field(default=2, ge=1, le=10)
+    max_changed_files: int = Field(default=50, ge=1, le=1000)
+    max_patch_bytes: int = Field(default=500_000, ge=1_000, le=20_000_000)
+    require_test_changes: bool = True
+    retry_max_attempts: int = Field(default=3, ge=1, le=10)
+    retry_initial_delay_seconds: float = Field(default=1.0, ge=0, le=60)
+    retry_max_delay_seconds: float = Field(default=15.0, ge=0, le=300)
+    retry_multiplier: float = Field(default=2.0, ge=1, le=10)
+    retry_jitter_ratio: float = Field(default=0.1, ge=0, le=1)
 
     local_projects_root: Path = Path("../sample_projects/python")
     runtime_root: Path = Path(".runtime")
     agent_workspace_root: Path = Path("/workspace-data")
 
     hermes_base_url: str = "http://127.0.0.1:8642"
+    hermes_fixer_base_url: str = "http://127.0.0.1:8643"
     hermes_api_key: SecretStr = SecretStr("")
     hermes_model: str = "deepseek-v4-pro"
     hermes_poll_interval_seconds: float = Field(default=2.0, ge=0.2, le=30)

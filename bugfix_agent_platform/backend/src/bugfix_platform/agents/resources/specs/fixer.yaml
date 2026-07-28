@@ -12,5 +12,4 @@ tools:
   - search_files
   - edit_file
 project_skills: true
-generated_skills: true
-
+generated_skills: false

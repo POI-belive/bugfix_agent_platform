@@ -10,6 +10,7 @@ from bugfix_platform.application.ports.agent_runtime import AgentRuntime
 from bugfix_platform.application.ports.artifacts import ArtifactStore
 from bugfix_platform.application.ports.repository import RepositoryProvider
 from bugfix_platform.application.ports.test_runner import TestRunner
+from bugfix_platform.application.reliability import RetryPolicy
 from bugfix_platform.application.services.agent_service import AgentService
 from bugfix_platform.config import Settings, get_settings
 from bugfix_platform.infrastructure.artifacts.local import LocalArtifactStore
@@ -18,7 +19,10 @@ from bugfix_platform.infrastructure.repositories.local_directory import (
 )
 from bugfix_platform.infrastructure.runtimes.fake import FakeAgentRuntime
 from bugfix_platform.infrastructure.runtimes.hermes import HermesHttpRuntime
+from bugfix_platform.infrastructure.runtimes.retrying import RetryingAgentRuntime
+from bugfix_platform.infrastructure.runtimes.routing import RoleRoutingAgentRuntime
 from bugfix_platform.infrastructure.test_runners.fake import FakeTestRunner
+from bugfix_platform.infrastructure.test_runners.retrying import RetryingTestRunner
 from bugfix_platform.infrastructure.test_runners.sandbox_http import SandboxHttpTestRunner
 
 
@@ -40,23 +44,46 @@ def build_container(settings: Settings | None = None) -> ServiceContainer:
     """根据配置创建生产或测试 Adapter。"""
 
     current = settings or get_settings()
+    retry_policy = RetryPolicy(
+        max_attempts=current.retry_max_attempts,
+        initial_delay_seconds=current.retry_initial_delay_seconds,
+        max_delay_seconds=current.retry_max_delay_seconds,
+        multiplier=current.retry_multiplier,
+        jitter_ratio=current.retry_jitter_ratio,
+    )
     runtime: AgentRuntime
     if current.agent_runtime == "hermes":
-        runtime = HermesHttpRuntime(
-            base_url=current.hermes_base_url,
-            api_key=current.hermes_api_key.get_secret_value(),
-            model=current.hermes_model,
-            poll_interval_seconds=current.hermes_poll_interval_seconds,
+        hermes_api_key = current.hermes_api_key.get_secret_value()
+        runtime = RoleRoutingAgentRuntime(
+            read_only_runtime=HermesHttpRuntime(
+                base_url=current.hermes_base_url,
+                api_key=hermes_api_key,
+                model=current.hermes_model,
+                poll_interval_seconds=current.hermes_poll_interval_seconds,
+            ),
+            fixer_runtime=HermesHttpRuntime(
+                base_url=current.hermes_fixer_base_url,
+                api_key=hermes_api_key,
+                model=current.hermes_model,
+                poll_interval_seconds=current.hermes_poll_interval_seconds,
+            ),
         )
     else:
         runtime = FakeAgentRuntime()
+    runtime = RetryingAgentRuntime(
+        runtime,
+        default_policy=retry_policy,
+    )
 
     test_runner: TestRunner
     if current.test_runner == "sandbox_http":
-        test_runner = SandboxHttpTestRunner(
-            base_url=current.sandbox_base_url,
-            api_key=current.sandbox_api_key.get_secret_value(),
-            image=current.sandbox_image,
+        test_runner = RetryingTestRunner(
+            SandboxHttpTestRunner(
+                base_url=current.sandbox_base_url,
+                api_key=current.sandbox_api_key.get_secret_value(),
+                image=current.sandbox_image,
+            ),
+            policy=retry_policy,
         )
     else:
         test_runner = FakeTestRunner()
@@ -93,4 +120,3 @@ def set_container(container: ServiceContainer | None) -> None:
     global _container
     with _container_lock:
         _container = container
-

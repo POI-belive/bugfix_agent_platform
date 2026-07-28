@@ -64,20 +64,22 @@ Compose 服务：
 
 ```text
 langgraph-api
-hermes-shared
+hermes-readonly
+hermes-fixer
 postgres
 redis
 sandbox-runner
 ```
 
-若后续按角色拆分 Profile，可将 `hermes-shared` 扩展为多个 Hermes 服务，LangGraph 节点和工作流不需要随之修改。
+若后续继续按角色拆分 Profile，可扩展 Hermes 服务，LangGraph 节点和工作流不需要随之修改。
 
 ### 路径 B：暂未获得 License
 
 第一阶段已选择此路径：
 
 - 使用 `langgraph dev` + Studio 开发和演示。
-- 一个共享 Hermes Profile、Sandbox Runner 和配套依赖使用 Docker。
+- 只读/可写两个 Hermes 权限服务、Sandbox Runner 和配套依赖使用 Docker。代码 Fixer
+  与测试工程师共享可写权限域，其余 Agent 使用只读权限域。
 - DeepSeek 作为 Hermes 的模型 Provider。
 - PostgreSQL、Redis 可以通过 Docker 验证基础设施适配器，但不宣称已形成官方正式 Agent Server 部署。
 - 不把 `langgraph dev` 当作生产部署。
@@ -91,7 +93,9 @@ postgres-data
 redis-data
 artifact-data
 workspace-data
-hermes-shared-data
+hermes-readonly-data
+hermes-fixer-data
+hermes-generated-skills
 ```
 
 Bind Mount：

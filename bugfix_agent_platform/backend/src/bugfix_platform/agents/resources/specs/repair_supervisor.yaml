@@ -1,0 +1,14 @@
+id: repair_supervisor
+role: 修复团队主管
+runtime: hermes
+profile: bugfix-shared
+prompt:
+  system: prompts/repair_supervisor/system.md
+  task: prompts/repair_supervisor/task.md
+output_schema: schemas/repair-plan.json
+timeout_seconds: 240
+tools:
+  - read_file
+  - search_files
+project_skills: true
+generated_skills: false

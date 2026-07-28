@@ -50,6 +50,7 @@ class AgentResult(BaseModel):
     tool_calls: list[dict[str, Any]] = Field(default_factory=list)
     error_code: str | None = None
     error_message: str | None = None
+    attempts: int = Field(default=1, ge=1)
 
 
 class TestReport(BaseModel):
@@ -71,3 +72,9 @@ class ReviewDecision(BaseModel):
     summary: str
     findings: list[str] = Field(default_factory=list)
 
+
+class ApprovalDecision(BaseModel):
+    """人工审批输入经过边界层校验后的统一模型。"""
+
+    approved: bool = Field(strict=True)
+    feedback: str = Field(default="", max_length=4000)

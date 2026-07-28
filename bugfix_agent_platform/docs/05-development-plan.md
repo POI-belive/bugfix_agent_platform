@@ -165,6 +165,24 @@
 - 工作流不需要了解 GitLab API 细节。
 - 后续加入真实 Adapter 不修改领域模型和主流程。
 
+### M6.5：多智能体修复、验证与统一容错
+
+交付：
+
+- Repair Supervisor、Code Fixer、Test Engineer 顺序协作子图。
+- Code Reviewer、Test Reviewer 并行审查和确定性聚合。
+- 可配置的质量门禁报告。
+- AgentRuntime/TestRunner 统一重试装饰器。
+- 暂时性/永久性错误分类和重试耗尽异常。
+- Studio 可见的重试事件与每项门禁结果。
+
+退出条件：
+
+- 写入 Agent 不并发修改同一工作区。
+- 任一 Reviewer 拒绝都会携带反馈返回完整 Repair Team。
+- 敏感文件、空 Patch、未声明变更或审查人数不足会阻止交付。
+- 自动化测试覆盖重试成功、重试耗尽和多 Agent 返工。
+
 ## 3. 测试金字塔
 
 ### 单元测试
@@ -236,5 +254,5 @@ Sandbox、目录挂载、具体 DeepSeek 模型和 API Key 不阻塞 M1/M2 的�
 - 无 Agent Server License时采用 `langgraph dev + Studio`，不作为生产部署。
 - Hermes Provider 为 DeepSeek。
 - 第一阶段只支持 Python。
-- 第一阶段使用共享 Hermes Profile，接口支持后续拆分。
+- 第一阶段按只读 Agent 与 Fixer 拆分两个 Hermes 权限域，接口支持继续拆分。
 - 样例阶段开启 LangSmith Tracing；真实业务数据接入前另行完成合规确认。

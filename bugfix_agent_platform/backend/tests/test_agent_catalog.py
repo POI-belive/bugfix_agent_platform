@@ -22,9 +22,23 @@ def test_all_agent_resources_load_and_render() -> None:
         "investigation_results": [],
         "validation_feedback": [],
         "iteration": 1,
+        "repair_plan": {},
+        "code_repair": {},
         "repair": {},
+        "workspace_diff": "",
+        "actual_changed_files": [],
+        "test_report": {"passed": True, "exit_code": 0},
     }
-    for agent_id in ("triage", "supervisor", "investigator", "fixer", "reviewer"):
+    for agent_id in (
+        "triage",
+        "supervisor",
+        "investigator",
+        "repair_supervisor",
+        "fixer",
+        "test_engineer",
+        "reviewer",
+        "test_reviewer",
+    ):
         spec = catalog.get(agent_id)
         system, task = catalog.render(agent_id, common)
         schema = catalog.output_schema(agent_id)
@@ -32,4 +46,3 @@ def test_all_agent_resources_load_and_render() -> None:
         assert system.strip()
         assert task.strip()
         assert schema["type"] == "object"
-

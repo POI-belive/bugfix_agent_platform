@@ -83,6 +83,22 @@ class LocalDirectoryRepositoryProvider:
             )
         return "".join(chunks)
 
+    def changed_files(self, workspace: WorkspaceRef) -> list[str]:
+        """列出全部真实变更，包括无法进入文本 Patch 的二进制文件。"""
+
+        source_files = self._relative_files(workspace.source_path)
+        work_files = self._relative_files(workspace.host_path)
+        changed: list[str] = []
+        for relative in sorted(source_files | work_files):
+            before_path = workspace.source_path / relative
+            after_path = workspace.host_path / relative
+            if not before_path.exists() or not after_path.exists():
+                changed.append(relative.as_posix())
+                continue
+            if before_path.read_bytes() != after_path.read_bytes():
+                changed.append(relative.as_posix())
+        return changed
+
     def fingerprint(self, workspace: WorkspaceRef) -> str:
         """对相对路径和文件内容计算稳定 SHA-256。"""
 

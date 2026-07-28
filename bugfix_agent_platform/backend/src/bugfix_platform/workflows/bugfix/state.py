@@ -18,6 +18,39 @@ def merge_investigation_results(
     return list(merged.values())
 
 
+def merge_review_results(
+    current: list[dict[str, Any]],
+    incoming: list[dict[str, Any]],
+) -> list[dict[str, Any]]:
+    """按 Reviewer ID 合并并行审查结果。"""
+
+    merged = {str(item["reviewer_id"]): item for item in current}
+    for item in incoming:
+        merged[str(item["reviewer_id"])] = item
+    return list(merged.values())
+
+
+def merge_unique_strings(
+    current: list[str],
+    incoming: list[str],
+) -> list[str]:
+    """合并并行节点返回的文件路径并保持确定性顺序。"""
+
+    return sorted({*current, *incoming})
+
+
+def merge_platform_errors(
+    current: list[dict[str, Any]],
+    incoming: list[dict[str, Any]],
+) -> list[dict[str, Any]]:
+    """按组件合并并行验证节点产生的平台错误。"""
+
+    merged = {str(item["component"]): item for item in current}
+    for item in incoming:
+        merged[str(item["component"])] = item
+    return list(merged.values())
+
+
 class BugFixState(TypedDict, total=False):
     """父图和子图共享的状态。
 
@@ -47,14 +80,25 @@ class BugFixState(TypedDict, total=False):
         list[dict[str, Any]],
         merge_investigation_results,
     ]
+    repair_plan: dict[str, Any]
+    code_repair: dict[str, Any]
+    test_repair: dict[str, Any]
     repair: dict[str, Any]
+    review_results: Annotated[
+        list[dict[str, Any]],
+        merge_review_results,
+    ]
     review: dict[str, Any]
+    actual_changed_files: Annotated[list[str], merge_unique_strings]
 
     # 验证、返工和人工审批
     iteration: int
     test_report: dict[str, Any]
     validation_passed: bool
+    validation_outcome: str
     validation_feedback: list[str]
+    quality_gate_report: dict[str, Any]
+    platform_errors: list[dict[str, Any]]
     approval: dict[str, Any]
 
     # 最终输出
@@ -124,12 +168,18 @@ class RepairInput(TypedDict):
 class RepairState(RepairInput, total=False):
     """修复子图内部状态。"""
 
+    repair_plan: dict[str, Any]
+    code_repair: dict[str, Any]
+    test_repair: dict[str, Any]
     repair: dict[str, Any]
 
 
 class RepairOutput(TypedDict):
     """修复子图输出。"""
 
+    repair_plan: dict[str, Any]
+    code_repair: dict[str, Any]
+    test_repair: dict[str, Any]
     repair: dict[str, Any]
     iteration: int
 
@@ -150,15 +200,31 @@ class ValidationState(ValidationInput, total=False):
     """验证子图内部状态。"""
 
     test_report: dict[str, Any]
+    review_results: Annotated[
+        list[dict[str, Any]],
+        merge_review_results,
+    ]
     review: dict[str, Any]
+    actual_changed_files: Annotated[list[str], merge_unique_strings]
     validation_passed: bool
+    validation_outcome: str
     validation_feedback: list[str]
+    quality_gate_report: dict[str, Any]
+    platform_errors: Annotated[
+        list[dict[str, Any]],
+        merge_platform_errors,
+    ]
 
 
 class ValidationOutput(TypedDict):
     """验证子图输出。"""
 
     test_report: dict[str, Any]
+    review_results: list[dict[str, Any]]
     review: dict[str, Any]
+    actual_changed_files: list[str]
     validation_passed: bool
+    validation_outcome: str
     validation_feedback: list[str]
+    quality_gate_report: dict[str, Any]
+    platform_errors: list[dict[str, Any]]

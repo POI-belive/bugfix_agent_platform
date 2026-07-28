@@ -31,6 +31,7 @@ def test_workspace_is_copied_and_diff_is_generated(
     diff = provider.build_diff(workspace)
 
     assert "raise ValueError" in diff
+    assert provider.changed_files(workspace) == ["src/calculator/core.py"]
     assert provider.fingerprint(workspace)
     assert (source / "src" / "calculator" / "core.py").read_text(encoding="utf-8") == original
 

@@ -1,0 +1,15 @@
+name: bugfix_agent_platform
+
+channels:
+  - defaults
+
+dependencies:
+  - python=3.13
+  - pip
+  - pip:
+      # 开发、测试、LangGraph CLI 与 Sandbox Runner 依赖统一由项目声明管理。
+      - -e ./backend[dev,sandbox]
+
+variables:
+  # 禁止 Conda 环境读取 ~/.local，避免依赖从用户目录“串入”项目。
+  PYTHONNOUSERSITE: "1"

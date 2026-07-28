@@ -17,5 +17,8 @@ class RepositoryProvider(Protocol):
     def build_diff(self, workspace: WorkspaceRef) -> str:
         """生成源项目与运行副本之间的统一 Diff。"""
 
+    def changed_files(self, workspace: WorkspaceRef) -> list[str]:
+        """返回相对源项目发生变化的全部文件路径。"""
+
     def fingerprint(self, workspace: WorkspaceRef) -> str:
         """计算工作区内容指纹，用于检测只读 Agent 越权修改。"""

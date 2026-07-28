@@ -2,17 +2,117 @@
 
 from __future__ import annotations
 
+import json
 import shlex
 import uuid
+from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
 from langgraph.types import interrupt
+from pydantic import ValidationError
 
+from bugfix_platform.application.errors import HumanInputValidationError
 from bugfix_platform.bootstrap import get_container
 from bugfix_platform.config import get_settings
-from bugfix_platform.domain.models import BugTicket, WorkspaceRef
+from bugfix_platform.domain.models import ApprovalDecision, BugTicket, WorkspaceRef
 from bugfix_platform.workflows.bugfix.state import BugFixState
+
+_APPROVAL_EXAMPLES = (
+    '{"approved": true}',
+    '{"approved": false, "feedback": "请补充边界测试"}',
+)
+
+
+def _approval_input_error(
+    code: str,
+    message: str,
+    *,
+    received_type: str,
+) -> HumanInputValidationError:
+    """创建格式统一、可被前端直接展示的人工审批异常。"""
+
+    return HumanInputValidationError(
+        code,
+        message,
+        received_type=received_type,
+        examples=_APPROVAL_EXAMPLES,
+    )
+
+
+def parse_approval_response(response: Any) -> ApprovalDecision:
+    """把 Studio/API 的多种常见输入规范化为严格的审批模型。
+
+    支持 JSON 对象、JSON 字符串和直接布尔值。对象内的 ``approved`` 必须是
+    真正的布尔值，不能使用字符串 ``"true"``/``"false"``，避免 Python 将
+    非空字符串错误地判断为批准。
+    """
+
+    normalized: object = response
+    if isinstance(response, str):
+        stripped = response.strip()
+        if not stripped:
+            raise _approval_input_error(
+                "APPROVAL_EMPTY_INPUT",
+                "人工审批输入为空，请在当前 Interrupt 的 Response 中填写审批 JSON",
+                received_type="empty string",
+            )
+        try:
+            normalized = json.loads(stripped)
+        except json.JSONDecodeError as exc:
+            raise _approval_input_error(
+                "APPROVAL_INVALID_JSON",
+                f"人工审批输入不是合法 JSON（第 {exc.lineno} 行第 {exc.colno} 列）",
+                received_type="string",
+            ) from exc
+
+    if type(normalized) is bool:
+        normalized = {"approved": normalized}
+
+    if not isinstance(normalized, Mapping):
+        raise _approval_input_error(
+            "APPROVAL_EXPECTED_OBJECT",
+            "人工审批结果必须是 JSON 对象或布尔值",
+            received_type=type(normalized).__name__,
+        )
+
+    payload = dict(normalized)
+    if "approved" not in payload:
+        raise _approval_input_error(
+            "APPROVAL_MISSING_FIELD",
+            "人工审批结果缺少必填字段 approved",
+            received_type="object",
+        )
+    if type(payload["approved"]) is not bool:
+        raise _approval_input_error(
+            "APPROVAL_INVALID_BOOLEAN",
+            "approved 必须是 JSON 布尔值 true 或 false，不能使用带引号的字符串",
+            received_type=f"object.approved={type(payload['approved']).__name__}",
+        )
+
+    feedback = payload.get("feedback", "")
+    if not isinstance(feedback, str):
+        raise _approval_input_error(
+            "APPROVAL_INVALID_FEEDBACK",
+            "feedback 必须是字符串",
+            received_type=f"object.feedback={type(feedback).__name__}",
+        )
+    payload["feedback"] = feedback.strip()
+    if payload["approved"] is False and not payload["feedback"]:
+        raise _approval_input_error(
+            "APPROVAL_FEEDBACK_REQUIRED",
+            "拒绝修复时必须填写非空 feedback，供 Fixer 下一轮返工",
+            received_type="object",
+        )
+
+    try:
+        return ApprovalDecision.model_validate(payload)
+    except ValidationError as exc:
+        raise _approval_input_error(
+            "APPROVAL_SCHEMA_INVALID",
+            f"人工审批数据不符合约束：{exc.errors(include_url=False)}",
+            received_type="object",
+        ) from exc
 
 
 def intake(state: BugFixState) -> dict[str, Any]:
@@ -80,27 +180,60 @@ def request_more_information(state: BugFixState) -> dict[str, Any]:
 
 
 def human_approval(state: BugFixState) -> dict[str, Any]:
-    """展示真实 Diff 和验证结论，并等待人工批准或拒绝。"""
+    """展示真实 Diff 和验证结论，并以可恢复方式等待人工审批。"""
 
     workspace = WorkspaceRef.model_validate(state["workspace"])
     diff = get_container().repository.build_diff(workspace)
-    response = interrupt(
-        {
-            "kind": "patch_approval",
-            "run_id": state["run_id"],
-            "iteration": state["iteration"],
-            "diff": diff,
-            "test_report": state["test_report"],
-            "review": state["review"],
-            "instructions": "请提交 approved=true，或 approved=false 并填写 feedback。",
-        }
-    )
-    if not isinstance(response, dict) or "approved" not in response:
-        raise ValueError("人工审批结果必须包含 approved 布尔值")
-    approved = bool(response["approved"])
-    feedback = str(response.get("feedback", "")).strip()
+    approval_payload: dict[str, Any] = {
+        "kind": "patch_approval",
+        "run_id": state["run_id"],
+        "iteration": state["iteration"],
+        "diff": diff,
+        "test_report": state["test_report"],
+        "review": state["review"],
+        "review_results": state.get("review_results", []),
+        "quality_gate_report": state.get("quality_gate_report", {}),
+        "response_schema": {
+            "type": "object",
+            "required": ["approved"],
+            "properties": {
+                "approved": {"type": "boolean"},
+                "feedback": {"type": "string"},
+            },
+        },
+        "examples": list(_APPROVAL_EXAMPLES),
+        "instructions": (
+            "请在当前 Interrupt 的 Response 输入框提交 JSON。"
+            "批准：{\"approved\": true}；拒绝时必须同时填写 feedback。"
+        ),
+    }
+    response = interrupt(approval_payload)
+
+    # 人工误输入属于可恢复的业务事件，不应让整个 LangGraph Run 进入 Error。
+    # 每次校验失败都创建新的 Interrupt；恢复时 LangGraph 会按顺序重放旧输入，
+    # 最终在新的 Interrupt 位置接收修正后的审批值。
+    while True:
+        try:
+            decision = parse_approval_response(response)
+            break
+        except HumanInputValidationError as exc:
+            response = interrupt(
+                {
+                    **approval_payload,
+                    "kind": "patch_approval_correction_required",
+                    "input_error": exc.as_payload(),
+                    "instructions": (
+                        f"上一次审批输入无效：{exc.message}。"
+                        "请在这个新的 Interrupt 的 Response 输入框重新提交；"
+                        "不要在工作流普通 Input 中填写。"
+                    ),
+                }
+            )
+
+    approved = decision.approved
+    feedback = decision.feedback
     updates: dict[str, Any] = {
-        "approval": {"approved": approved, "feedback": feedback},
+        "approval": decision.model_dump(mode="json"),
         "diagnostics": [
             {
                 "stage": "approval",
@@ -127,9 +260,14 @@ def deliver(state: BugFixState) -> dict[str, Any]:
         "workspace": str(workspace.host_path),
         "triage": state["triage"],
         "investigation_results": state.get("investigation_results", []),
+        "repair_plan": state.get("repair_plan", {}),
+        "code_repair": state.get("code_repair", {}),
+        "test_repair": state.get("test_repair", {}),
         "repair": state["repair"],
         "test_report": state["test_report"],
+        "review_results": state.get("review_results", []),
         "review": state["review"],
+        "quality_gate_report": state.get("quality_gate_report", {}),
         "approval": state["approval"],
     }
     summary_path = services.artifacts.write_json(state["run_id"], "summary.json", summary)
@@ -157,3 +295,23 @@ def fail_run(state: BugFixState) -> dict[str, Any]:
         ],
     }
 
+
+def platform_failure(state: BugFixState) -> dict[str, Any]:
+    """外部服务或 Agent 执行异常重试耗尽后的终止节点。"""
+
+    errors = state.get("platform_errors", [])
+    components = "、".join(
+        sorted({str(error.get("component", "unknown")) for error in errors})
+    )
+    return {
+        "final_status": "platform_error",
+        "diagnostics": [
+            {
+                "stage": "platform_failure",
+                "message": (
+                    f"平台组件执行失败：{components or 'unknown'}；"
+                    "未消耗额外代码修复轮次，请修复服务后创建新 Run 或重试该节点"
+                ),
+            }
+        ],
+    }

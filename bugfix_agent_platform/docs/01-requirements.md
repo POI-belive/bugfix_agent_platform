@@ -22,7 +22,7 @@
 
 - 仅支持 Python 项目。
 - 模型 Provider 使用 DeepSeek。
-- 所有专业 Agent 首期共用一个 Hermes Profile，通过 Agent Spec 和 Prompt 区分角色。
+- 非 Fixer Agent 使用只读 Hermes，Fixer 使用独立可写 Hermes；两个权限域共享隔离的生成 Skill 卷。
 - 当前没有 Standalone Agent Server License，使用 `langgraph dev + LangSmith Studio` 进行开发、调试和验收。
 
 ## 2. 术语
@@ -55,11 +55,12 @@
 5. 主管 Agent 生成调查计划。
 6. 根据计划动态分发调查 Agent。
 7. 汇总根因、证据和修复约束。
-8. Fixer Agent 修改隔离工作区。
-9. 测试工具与 Reviewer Agent 并行验证。
-10. 质量门禁决定通过、返工或转人工。
-11. 测试与审核通过后触发人工审批中断。
-12. 人工批准后将 Run 标记为可交付；第一阶段不推送 Git。
+8. 修复主管把调查结论拆分为生产代码任务、回归测试任务和验收标准。
+9. 代码工程师与测试工程师按顺序修改隔离工作区，避免并发写冲突。
+10. 沙箱执行测试后，代码 Reviewer 与测试 Reviewer 并行审查。
+11. 确定性质量门禁综合测试、审查法定人数、真实变更、敏感文件和 Patch 策略。
+12. 测试与审核通过后触发人工审批中断。
+13. 人工批准后将 Run 标记为可交付；第一阶段不推送 Git。
 
 ### 3.3 输出
 
@@ -124,6 +125,7 @@ Studio 连接由 `langgraph dev` 启动的本地开发态 Agent Server。它满�
 ### 5.3 可靠性
 
 - 每个节点有超时、取消、重试和幂等策略。
+- Hermes 与 Sandbox 使用统一错误分类、指数退避、重试事件和耗尽异常。
 - 长任务持续输出心跳和阶段事件。
 - Run 可以通过 Checkpoint 恢复。
 - 并行节点失败时必须准确记录失败节点。

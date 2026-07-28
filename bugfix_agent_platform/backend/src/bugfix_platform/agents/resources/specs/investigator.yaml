@@ -12,5 +12,4 @@ tools:
   - search_files
   - run_tests_readonly
 project_skills: true
-generated_skills: true
-
+generated_skills: false

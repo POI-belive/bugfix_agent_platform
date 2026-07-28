@@ -74,11 +74,11 @@ Hermes 不接管父流程和节点路由。多 Agent 协作在 LangGraph 中明�
 
 Hermes 使用 `deepseek` Provider。`DEEPSEEK_API_KEY`、可选的 `DEEPSEEK_BASE_URL` 和具体模型名由部署配置注入，不写入节点代码。具体模型需经过工具调用、结构化输出、代码修改和稳定性评测后固定。
 
-### ADR-012：第一阶段使用共享 Hermes Profile
+### ADR-012：按写权限拆分 Hermes Runtime
 
 状态：Accepted
 
-所有角色物理共用 `bugfix-shared` Profile；Agent Spec、Prompt、Schema 和 Trace 仍按角色隔离。端点注册接口按多 Profile 设计，为后续拆分保留兼容路径。
+非 Fixer Agent 进入只读工作区容器，Fixer 进入独立可写容器；Agent Spec、Prompt、Schema 和 Trace 仍按角色隔离，生成 Skill 使用独立共享卷。
 
 ### ADR-013：第一阶段仅支持 Python
 
@@ -103,6 +103,34 @@ Hermes 使用 `deepseek` Provider。`DEEPSEEK_API_KEY`、可选的 `DEEPSEEK_BAS
 状态：Accepted
 
 默认使用 `deepseek-v4-pro`，并保留 `deepseek-v4-flash` 作为成本和延迟对照模型。
+
+### ADR-017：写入 Agent 顺序协作
+
+状态：Accepted
+
+Repair Supervisor 先拆分生产代码与测试任务，Code Fixer 和 Test Engineer 顺序执行。
+不允许两个可写 Agent 并发操作同一工作区，避免文件覆盖和不可重复的合并结果。
+
+### ADR-018：验证 Agent 并行审查
+
+状态：Accepted
+
+沙箱测试完成后并行运行 Code Reviewer 与 Test Reviewer。审查结果使用 Reducer 按
+Reviewer ID 汇总，必须达到配置的法定人数且全部批准。
+
+### ADR-019：确定性门禁高于 Agent 结论
+
+状态：Accepted
+
+Reviewer 批准只是质量门禁的输入之一。文件声明、敏感路径、Patch 大小、测试变更、
+沙箱状态和修复计划完整性由平台代码确定性检查，Agent 无权绕过。
+
+### ADR-020：外部调用统一重试
+
+状态：Accepted
+
+重试通过 AgentRuntime/TestRunner 装饰器实现，不写入 LangGraph 节点。只重试 Adapter
+明确分类的暂时性错误，使用指数退避并向 Studio/Trace 发出统一事件。
 
 ## 2. 阻塞问题
 

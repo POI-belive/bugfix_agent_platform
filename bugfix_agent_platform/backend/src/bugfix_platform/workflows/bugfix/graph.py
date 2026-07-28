@@ -16,6 +16,7 @@ from bugfix_platform.workflows.bugfix.nodes.common import (
     fail_run,
     human_approval,
     intake,
+    platform_failure,
     request_more_information,
 )
 from bugfix_platform.workflows.bugfix.routes import (
@@ -49,6 +50,7 @@ def build_graph(
     builder.add_node("human_approval", human_approval)
     builder.add_node("deliver", deliver)
     builder.add_node("fail_run", fail_run)
+    builder.add_node("platform_failure", platform_failure)
 
     builder.add_edge(START, "intake")
     builder.add_edge("intake", "triage")
@@ -61,6 +63,7 @@ def build_graph(
     builder.add_conditional_edges("human_approval", route_after_approval)
     builder.add_edge("deliver", END)
     builder.add_edge("fail_run", END)
+    builder.add_edge("platform_failure", END)
     return builder.compile(checkpointer=checkpointer)
 
 

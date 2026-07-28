@@ -1,0 +1,12 @@
+id: test_reviewer
+role: 独立测试审查工程师
+runtime: hermes
+profile: bugfix-shared
+prompt:
+  system: prompts/test_reviewer/system.md
+  task: prompts/test_reviewer/task.md
+output_schema: schemas/reviewer-result.json
+timeout_seconds: 300
+tools: []
+project_skills: false
+generated_skills: false

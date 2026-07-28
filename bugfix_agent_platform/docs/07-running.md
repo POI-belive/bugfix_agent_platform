@@ -1,8 +1,8 @@
 # 运行与验证手册
 
 文档状态：Implemented  
-版本：0.1  
-日期：2026-07-24
+版本：0.2
+日期：2026-07-28
 
 ## 1. 环境要求
 
@@ -16,21 +16,19 @@
 ## 2. 安装
 
 ```bash
-cd bugfix_agent_platform/backend
-python3 -m venv .venv
-.venv/bin/python -m pip install -e '.[dev,sandbox]'
-cp .env.example .env
+cd bugfix_agent_platform
+conda activate bugfix_agent_platform
+python -m pip install -e './backend[dev,sandbox]'
 ```
 
-推荐在团队和 CI 中使用锁文件：
+项目提供 `environment.yml`，新机器可以直接创建同名环境：
 
 ```bash
-cd bugfix_agent_platform/backend
-uv sync --all-extras --locked
-cp .env.example .env
+conda env create -f environment.yml
+conda activate bugfix_agent_platform
 ```
 
-编辑 `backend/.env`：
+项目的本地 `.env` 已根据当前目录生成。需要编辑 `backend/.env`：
 
 ```text
 LANGSMITH_API_KEY=<你的 LangSmith Key>
@@ -52,8 +50,7 @@ BUGFIX_TEST_RUNNER=fake
 启动：
 
 ```bash
-cd backend
-.venv/bin/langgraph dev --no-browser
+./scripts/start_dev.sh
 ```
 
 在 Studio 中选择 `bugfix` 图，输入：
@@ -69,6 +66,7 @@ cd backend
   ],
   "expected_behavior": "抛出 ValueError",
   "actual_behavior": "返回 0",
+  "risk_override": true,
   "test_command": [
     "python",
     "-m",
@@ -77,6 +75,8 @@ cd backend
   ]
 }
 ```
+
+`risk_override=true` 只用于这个受控样例，避免分诊把除零异常判为高风险后先进入人工信息确认；真实项目不要默认开启。
 
 工作流会在 `human_approval` 暂停。恢复值：
 
@@ -115,17 +115,23 @@ HERMES_UID=<执行 id -u 得到的值>
 HERMES_GID=<执行 id -g 得到的值>
 ```
 
-先构建无网络测试使用的 Python 镜像，再启动依赖：
+从项目根目录运行脚本，先构建无网络测试镜像，再启动只读 Hermes、
+Fixer Hermes 与 Sandbox Runner：
 
 ```bash
-docker compose --profile build build python-test-image
-docker compose up -d --build
-docker compose ps
+./scripts/start_dependencies.sh
 ```
 
 Hermes 使用官方 `nousresearch/hermes-agent` 镜像。测试阶段可使用 `latest`，形成可重复发布版本前必须把 `HERMES_IMAGE` 固定到经过验证的版本或 Digest。
 
 Sandbox Runner 是唯一挂载 Docker Socket 的服务，因此其进程具备创建容器所需权限；Runner 根文件系统为只读。Hermes 和 LangGraph 均不挂载 Docker Socket，实际测试容器以 `65534:65534`、无网络、只读根文件系统、删除全部 Linux Capability 的方式运行。
+
+两个 Hermes 服务使用相同的 Agent 配置和共享的生成 Skill 卷，但权限不同：
+
+- `hermes-readonly`：宿主端口 `8642`，工作区以 `ro` 挂载，供分诊、调查主管、
+  Investigator、修复主管和 Reviewer 使用。
+- `hermes-fixer`：宿主端口 `8643`，工作区以 `rw` 挂载，供代码 Fixer 和测试工程师
+  使用。`HERMES_WRITE_SAFE_ROOT=/workspace-data` 允许标准文件工具操作隔离工作区。
 
 默认 `bugfix-python-test:0.1.0` 镜像预装 pytest。后续支持带项目依赖的真实仓库时，应按项目配置选择经过审核的预构建镜像，不能在无网络 Sandbox 中临时下载依赖。
 
@@ -137,8 +143,9 @@ Sandbox Runner 是唯一挂载 Docker Socket 的服务，因此其进程具备�
 BUGFIX_AGENT_RUNTIME=hermes
 BUGFIX_TEST_RUNNER=sandbox_http
 BUGFIX_HERMES_BASE_URL=http://127.0.0.1:8642
+BUGFIX_HERMES_FIXER_BASE_URL=http://127.0.0.1:8643
 BUGFIX_HERMES_API_KEY=<与 Compose 相同>
-BUGFIX_HERMES_MODEL=deepseek-v4-pro
+BUGFIX_HERMES_MODEL=bugfix-shared
 BUGFIX_SANDBOX_BASE_URL=http://127.0.0.1:8090
 BUGFIX_SANDBOX_API_KEY=<与 Compose 相同>
 ```
@@ -167,12 +174,23 @@ supervisor_agent
 → investigator_agent × N
 ```
 
+修复子图内部：
+
+```text
+begin_iteration
+→ repair_supervisor_agent
+→ fixer_agent
+→ test_engineer_agent
+→ aggregate_repair
+```
+
 验证子图内部：
 
 ```text
-run_tests ───────┐
-                 ├→ quality_gate
-reviewer_agent ──┘
+run_tests
+→ reviewer_agent || test_reviewer_agent
+→ aggregate_reviews
+→ quality_gate
 ```
 
 失败返工：
@@ -185,7 +203,25 @@ validation
 
 Hermes 长任务状态会作为 Custom Stream Event 写入当前节点，包括远端 Run ID 和状态变化。节点输入输出、Prompt、工具调用和耗时由 LangSmith Trace 记录。
 
-Hermes Runs API 当前没有提供平台可依赖的逐请求工具强制白名单。平台会把 Agent Spec 中的工具策略加入 Prompt，并在分诊、主管、调查和审查 Agent 前后计算完整工作区指纹；只要非 Fixer 产生任何文件净变更，该 Run 就会失败，避免越权修改被静默带入 Patch。
+Hermes Runs API 当前没有提供平台可依赖的逐请求工具强制白名单。因此平台使用独立容器
+形成权限边界，并在所有只读 Agent 前后计算完整工作区指纹。质量门禁比较代码工程师
+与测试工程师联合声明的 `changed_files` 和平台检测到的真实集合，并检查敏感文件、
+Patch 大小、测试文件、沙箱结果和 Reviewer 法定人数。
+
+可在 `backend/.env` 调整门禁和重试：
+
+```text
+BUGFIX_MIN_VALIDATION_REVIEWERS=2
+BUGFIX_MAX_CHANGED_FILES=50
+BUGFIX_MAX_PATCH_BYTES=500000
+BUGFIX_REQUIRE_TEST_CHANGES=true
+BUGFIX_RETRY_MAX_ATTEMPTS=3
+BUGFIX_RETRY_INITIAL_DELAY_SECONDS=1
+BUGFIX_RETRY_MAX_DELAY_SECONDS=15
+```
+
+每个 Agent Spec 也可以使用 `retry` 字段覆盖平台默认值。重试事件在 Studio 的 Custom
+Stream 中显示为 `retry_scheduled`。
 
 ## 6. 产物位置
 
@@ -202,15 +238,17 @@ backend/.runtime/
 ## 7. 自动检查
 
 ```bash
+conda activate bugfix_agent_platform
+./scripts/doctor.sh
 ./scripts/check.sh
 ```
 
 等价于：
 
 ```bash
-backend/.venv/bin/ruff check backend/src backend/tests
-backend/.venv/bin/mypy backend/src
-backend/.venv/bin/pytest backend/tests
+ruff check backend/src backend/tests
+mypy backend/src
+pytest backend/tests
 docker compose -f deploy/compose/compose.yaml config
 ```
 

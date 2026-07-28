@@ -11,6 +11,7 @@ requires-python = ">=3.11,<3.15"
 dependencies = [
   "httpx>=0.28,<1",
   "jinja2>=3.1,<4",
+  "json-repair>=0.61.7,<1",
   "jsonschema>=4.23,<5",
   "langgraph>=1.0,<2",
   "pydantic>=2.10,<3",
@@ -28,6 +29,7 @@ dev = [
   "types-docker>=7.1,<8",
   "types-jsonschema>=4.23,<5",
   "types-PyYAML>=6.0,<7",
+  "uv>=0.11,<1",
 ]
 sandbox = [
   "docker>=7.1,<8",

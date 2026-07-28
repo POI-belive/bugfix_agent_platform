@@ -134,8 +134,10 @@ flowchart TD
     Triage -->|信息不足/高风险| HumanInfo
     HumanInfo --> Triage
     Triage -->|可处理| Investigation
-    Investigation --> Repair
-    Repair --> Validation
+    Investigation --> RepairSupervisor["修复主管"]
+    RepairSupervisor --> CodeFixer["代码工程师"]
+    CodeFixer --> TestEngineer["测试工程师"]
+    TestEngineer --> Validation
     Validation --> Rework
     Rework -->|测试或审查失败| Repair
     Rework -->|通过| Approval
@@ -159,8 +161,9 @@ flowchart TD
 
 - `triage`：信息完整性、风险和处理决定。
 - `investigation`：主管规划、动态派发、证据汇总。
-- `repair`：补丁生成、文件变更和本地预检查。
-- `validation`：测试和 Reviewer 并行、质量门禁。
+- `repair`：修复主管规划，代码工程师和测试工程师顺序写入，最后汇总声明。
+- `validation`：先执行沙箱测试，再并行运行代码 Reviewer 和测试 Reviewer，最后聚合
+  结论并执行确定性质量门禁。
 - `approval`：人工查看 Diff、测试报告并决定批准/拒绝。
 
 ## 5. Agent 配置设计
@@ -239,7 +242,26 @@ Runtime Adapter：
 - `OpenAICompatibleRuntime`：未来直接调用模型。
 - `FakeRuntime`：测试图路由和异常路径。
 
-第一阶段所有角色的 Agent Spec 都指向 `bugfix-shared`。`HermesEndpointRegistry` 仍按 Profile ID 查找端点，后续拆成 triage、investigator、fixer 和 reviewer 等独立 Profile 时，不需要修改节点或工作流。
+第一阶段由 `RoleRoutingAgentRuntime` 按 Agent ID 路由：Fixer 进入可写 Hermes，其余角色进入只读 Hermes。后续继续按角色或模型拆分端点时，不需要修改节点或工作流。
+
+当前可写角色为 `fixer` 和 `test_engineer`；其余 Agent 全部进入只读 Hermes。
+`RetryingAgentRuntime` 和 `RetryingTestRunner` 作为装饰器统一提供错误分类、最大尝试次数、
+指数退避和重试事件，具体节点不编写重复的重试循环。
+
+## 6.1 确定性质量门禁
+
+模型审查之外，平台固定检查：
+
+- Fixer/Test Engineer 声明的文件与真实变更一致。
+- Patch 非空且不超过大小限制。
+- 变更文件数不超过上限。
+- `.env`、私钥、证书和 secrets 目录未被修改。
+- 按策略要求存在回归测试文件变更。
+- 沙箱退出码为 0、未超时且报告通过。
+- Reviewer 数量达到法定人数，且全部批准。
+- 修复计划包含测试任务和验收标准。
+
+每项检查写入 `quality_gate_report.checks`，Studio 可以直接显示具体失败项。
 
 ## 7. 建议项目结构
 
