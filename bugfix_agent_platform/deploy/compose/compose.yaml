@@ -1,6 +1,18 @@
 name: bugfix-agent-platform
 
 services:
+  frontend:
+    build:
+      context: ../..
+      dockerfile: deploy/docker/frontend.Dockerfile
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:5173:80"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    networks:
+      - agent-net
+
   hermes-skill-init:
     image: ${HERMES_IMAGE:-nousresearch/hermes-agent:latest}
     user: "0:0"

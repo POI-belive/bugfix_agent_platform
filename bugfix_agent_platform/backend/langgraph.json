@@ -6,6 +6,8 @@
   "graphs": {
     "bugfix": "./src/bugfix_platform/workflows/bugfix/graph.py:graph"
   },
+  "http": {
+    "app": "./src/bugfix_platform/webapp.py:app"
+  },
   "env": ".env"
 }
-

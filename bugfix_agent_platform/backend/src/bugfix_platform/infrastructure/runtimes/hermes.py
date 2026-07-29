@@ -437,11 +437,13 @@ class HermesHttpRuntime:
                 "summary": f"平台宽松整理 Hermes 输出：{text}",
                 "findings": [text],
             }
-        return cls._coerce_to_schema(
+        coerced = cls._coerce_to_schema(
             {},
             request.output_schema,
             fallback_text=text,
         )
+        # AgentRuntime 契约要求顶层始终是对象；Schema 缺失或异常时也不泄漏任意类型。
+        return coerced if isinstance(coerced, dict) else {}
 
     @classmethod
     def _coerce_to_schema(

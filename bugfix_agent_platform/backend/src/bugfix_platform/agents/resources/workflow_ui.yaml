@@ -1,0 +1,230 @@
+schema_version: 1
+workflow_id: bugfix
+label: 多智能体 Bug 修复
+description: 分诊、调查、修复、验证和人工审批组成的自动修复工作流
+nodes:
+  intake:
+    label: 接收任务
+    kind: platform
+    role: 平台节点
+    description: 校验输入并创建隔离工作区
+    input_keys: [project_path, bug_title, bug_description, reproduction_steps, expected_behavior, actual_behavior, test_command]
+    output_keys: [run_id, bug, workspace, test_command]
+  triage:
+    label: 分诊
+    kind: subgraph
+    role: 分诊子图
+    description: 规范化 Bug，并判断风险与信息完整性
+    children:
+      - triage/triage_agent
+  triage/triage_agent:
+    label: 分诊 Agent
+    kind: executor_agent
+    role: 执行 Agent
+    parent_id: triage
+    agent_id: triage
+    description: 规范化问题并判断是否具备自动修复条件
+    input_keys: [bug, workspace]
+    output_keys: [triage]
+  request_more_information:
+    label: 补充信息
+    kind: human
+    role: 人工节点
+    description: 等待用户补充缺失信息或接受高风险
+    input_keys: [triage, bug]
+    output_keys: [bug, risk_override]
+  investigation:
+    label: 调查
+    kind: subgraph
+    role: 调查子图
+    description: 调查主管动态拆分任务，并行调查根因
+    children:
+      - investigation/supervisor_agent
+      - investigation/investigator_agent
+  investigation/supervisor_agent:
+    label: 调查主管
+    kind: supervisor_agent
+    role: 主管 Agent
+    parent_id: investigation
+    agent_id: supervisor
+    description: 生成调查策略并动态分发调查任务
+    input_keys: [bug, triage, workspace]
+    output_keys: [investigation_plan]
+  investigation/investigator_agent:
+    label: 调查执行 Agent
+    kind: executor_agent
+    role: 执行 Agent
+    parent_id: investigation
+    agent_id: investigator
+    dynamic: true
+    description: 按主管分配的任务读取代码并形成证据
+    input_keys: [bug, investigation_task, workspace]
+    output_keys: [investigation_results]
+  aggregate_investigation:
+    label: 汇总调查
+    kind: platform
+    role: 平台节点
+    description: 汇合所有并行调查结果
+    input_keys: [investigation_results]
+    output_keys: [diagnostics]
+  repair:
+    label: 修复
+    kind: subgraph
+    role: 修复子图
+    description: 修复主管、代码工程师和测试工程师顺序协作
+    children:
+      - repair/begin_iteration
+      - repair/repair_supervisor_agent
+      - repair/fixer_agent
+      - repair/test_engineer_agent
+      - repair/aggregate_repair
+  repair/begin_iteration:
+    label: 开始本轮
+    kind: platform
+    role: 平台节点
+    parent_id: repair
+    description: 增加修复轮次并建立本轮上下文
+    input_keys: [iteration]
+    output_keys: [iteration]
+  repair/repair_supervisor_agent:
+    label: 修复主管
+    kind: supervisor_agent
+    role: 主管 Agent
+    parent_id: repair
+    agent_id: repair_supervisor
+    description: 拆分代码任务、测试任务与验收标准
+    input_keys: [bug, investigation_results, validation_feedback, iteration]
+    output_keys: [repair_plan]
+  repair/fixer_agent:
+    label: 代码工程师
+    kind: executor_agent
+    role: 执行 Agent
+    parent_id: repair
+    agent_id: fixer
+    description: 按修复计划修改生产代码
+    input_keys: [bug, investigation_results, repair_plan, validation_feedback, iteration, workspace]
+    output_keys: [code_repair]
+  repair/test_engineer_agent:
+    label: 测试工程师
+    kind: executor_agent
+    role: 执行 Agent
+    parent_id: repair
+    agent_id: test_engineer
+    description: 根据修改补充独立回归测试
+    input_keys: [bug, repair_plan, code_repair, validation_feedback, iteration, workspace]
+    output_keys: [test_repair]
+  repair/aggregate_repair:
+    label: 汇总修复
+    kind: platform
+    role: 平台节点
+    parent_id: repair
+    description: 合并代码和测试工程师的变更声明
+    input_keys: [repair_plan, code_repair, test_repair]
+    output_keys: [repair]
+  validation:
+    label: 验证
+    kind: subgraph
+    role: 验证子图
+    description: 执行测试、双 Reviewer 审查和确定性质量门禁
+    children:
+      - validation/run_tests
+      - validation/reviewer_agent
+      - validation/test_reviewer_agent
+      - validation/aggregate_reviews
+      - validation/quality_gate
+  validation/run_tests:
+    label: 沙箱测试
+    kind: platform
+    role: 平台节点
+    parent_id: validation
+    description: 在隔离 Docker 沙箱中执行测试
+    input_keys: [workspace, test_command]
+    output_keys: [test_report, platform_errors]
+  validation/reviewer_agent:
+    label: 代码 Reviewer
+    kind: reviewer_agent
+    role: 审核 Agent
+    parent_id: validation
+    agent_id: reviewer
+    description: 独立审查真实 Diff 和修复质量
+    input_keys: [bug, investigation_results, repair, test_report]
+    output_keys: [review_results, platform_errors]
+  validation/test_reviewer_agent:
+    label: 测试 Reviewer
+    kind: reviewer_agent
+    role: 审核 Agent
+    parent_id: validation
+    agent_id: test_reviewer
+    description: 独立审查回归测试质量和测试可信度
+    input_keys: [bug, investigation_results, repair, test_report]
+    output_keys: [review_results, platform_errors]
+  validation/aggregate_reviews:
+    label: 汇总审查
+    kind: platform
+    role: 平台节点
+    parent_id: validation
+    description: 聚合两个 Reviewer 的结论
+    input_keys: [review_results]
+    output_keys: [review]
+  validation/quality_gate:
+    label: 质量门禁
+    kind: gate
+    role: 确定性门禁
+    parent_id: validation
+    description: 综合真实变更、测试、审查和安全策略
+    input_keys: [repair, test_report, review_results, platform_errors]
+    output_keys: [quality_gate_report, validation_passed, validation_outcome, validation_feedback]
+  human_approval:
+    label: 人工审批
+    kind: human
+    role: 人工节点
+    description: 阅读 Diff、测试和门禁结果后批准或要求返工
+    input_keys: [repair, test_report, review, review_results, quality_gate_report]
+    output_keys: [approval, validation_feedback]
+  deliver:
+    label: 生成产物
+    kind: platform
+    role: 平台节点
+    description: 写出 Patch 和运行摘要
+    input_keys: [approval, repair, test_report, review, quality_gate_report]
+    output_keys: [final_status, artifact_refs]
+  fail_run:
+    label: 修复失败
+    kind: terminal
+    role: 终止节点
+    description: 返工次数耗尽，终止本次运行
+    input_keys: [iteration, validation_feedback]
+    output_keys: [final_status]
+  platform_failure:
+    label: 平台异常
+    kind: terminal
+    role: 终止节点
+    description: 外部组件异常，停止消耗修复轮次
+    input_keys: [platform_errors]
+    output_keys: [final_status]
+edges:
+  - {id: parent-intake-triage, source: intake, target: triage}
+  - {id: parent-triage-info, source: triage, target: request_more_information, label: 信息不足或高风险, kind: conditional}
+  - {id: parent-info-triage, source: request_more_information, target: triage, label: 补充后重新分诊, kind: loop}
+  - {id: parent-triage-investigation, source: triage, target: investigation, label: 可以处理, kind: conditional}
+  - {id: parent-investigation-aggregate, source: investigation, target: aggregate_investigation}
+  - {id: parent-aggregate-repair, source: aggregate_investigation, target: repair}
+  - {id: parent-repair-validation, source: repair, target: validation}
+  - {id: parent-validation-approval, source: validation, target: human_approval, label: 门禁通过, kind: conditional}
+  - {id: parent-validation-repair, source: validation, target: repair, label: 需要返工, kind: loop}
+  - {id: parent-validation-fail, source: validation, target: fail_run, label: 轮次耗尽, kind: failure}
+  - {id: parent-validation-platform, source: validation, target: platform_failure, label: 平台错误, kind: failure}
+  - {id: parent-approval-deliver, source: human_approval, target: deliver, label: 批准, kind: conditional}
+  - {id: parent-approval-repair, source: human_approval, target: repair, label: 拒绝并返工, kind: loop}
+  - {id: parent-approval-fail, source: human_approval, target: fail_run, label: 轮次耗尽, kind: failure}
+  - {id: triage-agent, source: triage/triage_agent, target: triage/triage_agent, hidden: true}
+  - {id: investigation-supervisor-worker, source: investigation/supervisor_agent, target: investigation/investigator_agent, label: 动态分发}
+  - {id: repair-begin-supervisor, source: repair/begin_iteration, target: repair/repair_supervisor_agent}
+  - {id: repair-supervisor-fixer, source: repair/repair_supervisor_agent, target: repair/fixer_agent}
+  - {id: repair-fixer-test, source: repair/fixer_agent, target: repair/test_engineer_agent}
+  - {id: repair-test-aggregate, source: repair/test_engineer_agent, target: repair/aggregate_repair}
+  - {id: validation-tests-code-review, source: validation/run_tests, target: validation/reviewer_agent}
+  - {id: validation-tests-test-review, source: validation/run_tests, target: validation/test_reviewer_agent}
+  - {id: validation-code-review-aggregate, source: validation/reviewer_agent, target: validation/aggregate_reviews}
+  - {id: validation-test-review-aggregate, source: validation/test_reviewer_agent, target: validation/aggregate_reviews}
+  - {id: validation-aggregate-gate, source: validation/aggregate_reviews, target: validation/quality_gate}

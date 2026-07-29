@@ -59,6 +59,7 @@ name = "bugfix-agent-platform"
 version = "0.1.0"
 source = { editable = "." }
 dependencies = [
+    { name = "fastapi" },
     { name = "httpx" },
     { name = "jinja2" },
     { name = "json-repair" },
@@ -83,14 +84,13 @@ dev = [
 ]
 sandbox = [
     { name = "docker" },
-    { name = "fastapi" },
     { name = "uvicorn", extra = ["standard"] },
 ]
 
 [package.metadata]
 requires-dist = [
     { name = "docker", marker = "extra == 'sandbox'", specifier = ">=7.1,<8" },
-    { name = "fastapi", marker = "extra == 'sandbox'", specifier = ">=0.115,<1" },
+    { name = "fastapi", specifier = ">=0.115,<1" },
     { name = "httpx", specifier = ">=0.28,<1" },
     { name = "jinja2", specifier = ">=3.1,<4" },
     { name = "json-repair", specifier = ">=0.61.7,<1" },

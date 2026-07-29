@@ -1,6 +1,7 @@
 # BugFix Agent Platform
 
-基于 LangGraph、LangSmith Studio 与 Hermes Agent 的多智能体 Bug 自动修复测试版。
+基于 LangGraph、Vue 3 与 Hermes Agent 的多智能体 Bug 自动修复测试版。LangSmith
+继续负责底层 Trace 调试，自有前端负责日常运行、工作流观察和人工审批。
 
 当前版本已经实现：
 
@@ -18,7 +19,11 @@
 - 独立 Docker Sandbox Runner。
 - 只读 Hermes 与可写 Fixer Hermes 分容器隔离。
 - 项目 Skill 只读挂载，Hermes 生成 Skill 独立持久化。
-- LangSmith Studio 官方工作流可视化，不开发自有前端。
+- Vue Flow + ELK.js 父子图可视化，节点可拖动且自动避免重叠。
+- 节点输入、输出、耗时、错误和自定义进度事件的结构化查看。
+- 表单化发起 Bug 修复，不需要手写 LangGraph Input JSON。
+- 人工信息补充和 Patch 审批工作台，不需要手写 Interrupt JSON。
+- 运行列表、质量门禁摘要、原始 State 调试视图和平台健康检查。
 
 ## 快速验证
 
@@ -41,8 +46,39 @@ conda env create -f environment.yml
 ./scripts/start_dev.sh
 ```
 
-随后打开 [LangSmith Studio](https://smith.langchain.com/studio/) 连接本地服务。
-完整的 Fake 与 Hermes 运行步骤见[运行手册](docs/07-running.md)。
+另开一个终端启动 Vue 前端：
+
+```bash
+cd frontend
+corepack enable
+pnpm install
+pnpm dev
+```
+
+浏览器打开 [http://127.0.0.1:5173](http://127.0.0.1:5173)。前端会把 `/api`
+请求代理到 `http://127.0.0.1:2024`，API Key 只保留在后端和 Docker 环境中。
+LangSmith Studio 仍可用于底层 Trace 排错。完整的 Fake 与 Hermes 运行步骤见
+[运行手册](docs/07-running.md)。
+
+如果 Agent Server 使用了其他端口，可以显式指定：
+
+```bash
+VITE_AGENT_SERVER_URL=http://127.0.0.1:2025 pnpm dev
+```
+
+### 使用 Docker 启动前端与依赖
+
+先正常配置 `backend/.env` 与 `deploy/compose/.env`，然后执行：
+
+```bash
+docker compose --env-file deploy/compose/.env \
+  -f deploy/compose/compose.yaml up -d --build
+./scripts/start_dev.sh
+```
+
+此方式把 Vue 静态站点、Hermes 和 Sandbox 放入容器；受 LangGraph 开发版许可与热
+重载方式影响，Agent Server 第一阶段仍由宿主机 `langgraph dev` 启动。前端容器通过
+`host.docker.internal:2024` 访问它。
 
 ## 在 Studio 中验证真实多 Agent 工作流
 
@@ -153,6 +189,7 @@ repair_supervisor_agent
 ```text
 bugfix_agent_platform/
 ├── backend/                 # Python、LangGraph、Runtime 与 Sandbox 服务
+├── frontend/                # Vue 3 运维控制台与前端设计文档
 ├── deploy/                  # Hermes 与 Sandbox Runner 的 Compose/Docker 配置
 ├── docs/                    # 需求、架构、部署与运行文档
 ├── sample_projects/python/  # 受控 Python Bug 样例
