@@ -23,7 +23,7 @@ from bugfix_platform.infrastructure.test_runners.fake import FakeTestRunner
 def sample_root() -> Path:
     """返回受版本控制的 Python 样例根目录。"""
 
-    return Path(__file__).resolve().parents[2] / "sample_projects" / "python"
+    return Path(__file__).resolve().parents[1] / "sample_projects" / "python"
 
 
 @pytest.fixture

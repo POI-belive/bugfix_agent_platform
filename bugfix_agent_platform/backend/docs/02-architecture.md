@@ -268,8 +268,14 @@ Runtime Adapter：
 ```text
 bugfix_agent_platform/
 ├── backend/
+│   ├── docs/
+│   ├── environment.yml
 │   ├── langgraph.json
 │   ├── pyproject.toml
+│   ├── sample_projects/
+│   │   └── python/
+│   ├── skills/
+│   │   └── project/           # 版本控制、容器内只读
 │   ├── src/bugfix_platform/
 │   │   ├── domain/
 │   │   ├── application/
@@ -290,18 +296,18 @@ bugfix_agent_platform/
 │   │   ├── tools/
 │   │   └── infrastructure/
 │   └── tests/
-├── skills/
-│   └── project/                # 版本控制、容器内只读
-├── sample_projects/
-│   └── python/
+├── frontend/
+│   ├── docs/
+│   ├── src/
+│   └── tests/
 ├── deploy/
 │   ├── compose/
 │   └── docker/
-├── docs/
 └── scripts/
 ```
 
-第一阶段不创建 `frontend/`，因为采用 LangSmith Studio。
+前端和后端采用同仓分包结构：依赖、源码、测试和文档按包隔离；`deploy/`
+保留在根目录，作为跨服务部署层。
 
 ## 8. 状态与持久化
 

@@ -34,10 +34,10 @@ python -m pip install -e './backend[dev,sandbox]'
 ./scripts/check.sh
 ```
 
-首次创建环境也可直接使用项目根目录的 `environment.yml`：
+首次创建环境也可直接使用 `backend/environment.yml`：
 
 ```bash
-conda env create -f environment.yml
+conda env create -f backend/environment.yml
 ```
 
 启动开发态 Agent Server：
@@ -58,7 +58,7 @@ pnpm dev
 浏览器打开 [http://127.0.0.1:5173](http://127.0.0.1:5173)。前端会把 `/api`
 请求代理到 `http://127.0.0.1:2024`，API Key 只保留在后端和 Docker 环境中。
 LangSmith Studio 仍可用于底层 Trace 排错。完整的 Fake 与 Hermes 运行步骤见
-[运行手册](docs/07-running.md)。
+[运行手册](backend/docs/07-running.md)。
 
 如果 Agent Server 使用了其他端口，可以显式指定：
 
@@ -189,23 +189,23 @@ repair_supervisor_agent
 ```text
 bugfix_agent_platform/
 ├── backend/                 # Python、LangGraph、Runtime 与 Sandbox 服务
+│   ├── docs/                # 后端需求、架构、部署与运行文档
+│   ├── sample_projects/     # 受控 Python Bug 样例
+│   └── skills/              # 团队维护、只读的项目 Skill
 ├── frontend/                # Vue 3 运维控制台与前端设计文档
 ├── deploy/                  # Hermes 与 Sandbox Runner 的 Compose/Docker 配置
-├── docs/                    # 需求、架构、部署与运行文档
-├── sample_projects/python/  # 受控 Python Bug 样例
-├── skills/project/          # 团队维护、只读的项目 Skill
 └── scripts/                 # 开发检查脚本
 ```
 
 ## 文档索引
 
-1. [需求规格说明](docs/01-requirements.md)
-2. [总体技术架构](docs/02-architecture.md)
-3. [Hermes Agent 集成设计](docs/03-hermes-integration.md)
-4. [部署与运行设计](docs/04-deployment.md)
-5. [开发计划](docs/05-development-plan.md)
-6. [架构决策与待确认事项](docs/06-decisions-and-open-questions.md)
-7. [运行与验证手册](docs/07-running.md)
+1. [需求规格说明](backend/docs/01-requirements.md)
+2. [总体技术架构](backend/docs/02-architecture.md)
+3. [Hermes Agent 集成设计](backend/docs/03-hermes-integration.md)
+4. [部署与运行设计](backend/docs/04-deployment.md)
+5. [开发计划](backend/docs/05-development-plan.md)
+6. [架构决策与待确认事项](backend/docs/06-decisions-and-open-questions.md)
+7. [运行与验证手册](backend/docs/07-running.md)
 
 ## 当前边界
 

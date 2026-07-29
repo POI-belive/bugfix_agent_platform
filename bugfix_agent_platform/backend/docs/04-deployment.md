@@ -101,7 +101,7 @@ hermes-generated-skills
 Bind Mount：
 
 ```text
-./skills/project -> /opt/bugfix/skills/project:ro
+./backend/skills/project -> /opt/bugfix/skills/project:ro
 用户选定源目录 -> Workspace Manager 只读访问
 ```
 

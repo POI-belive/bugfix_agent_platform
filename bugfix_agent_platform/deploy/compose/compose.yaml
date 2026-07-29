@@ -45,7 +45,7 @@ services:
       - hermes-readonly-data:/opt/data
       - hermes-generated-skills:/opt/data/skills
       - ../hermes/config.yaml:/opt/data/config.yaml:ro
-      - ../../skills/project:/opt/bugfix/skills/project:ro
+      - ../../backend/skills/project:/opt/bugfix/skills/project:ro
       - ../../backend/.runtime/workspaces:/workspace-data:ro
     networks:
       - agent-net
@@ -80,7 +80,7 @@ services:
       - hermes-fixer-data:/opt/data
       - hermes-generated-skills:/opt/data/skills
       - ../hermes/config.yaml:/opt/data/config.yaml:ro
-      - ../../skills/project:/opt/bugfix/skills/project:ro
+      - ../../backend/skills/project:/opt/bugfix/skills/project:ro
       - ../../backend/.runtime/workspaces:/workspace-data:rw
     networks:
       - agent-net

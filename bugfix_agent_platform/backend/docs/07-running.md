@@ -21,10 +21,10 @@ conda activate bugfix_agent_platform
 python -m pip install -e './backend[dev,sandbox]'
 ```
 
-项目提供 `environment.yml`，新机器可以直接创建同名环境：
+项目提供 `backend/environment.yml`，新机器可以直接创建同名环境：
 
 ```bash
-conda env create -f environment.yml
+conda env create -f backend/environment.yml
 conda activate bugfix_agent_platform
 ```
 
@@ -254,7 +254,7 @@ docker compose -f deploy/compose/compose.yaml config
 
 ## 8. Skill 隔离
 
-- 项目 Skill：`skills/project/`，挂载到 `/opt/bugfix/skills/project:ro`。
+- 项目 Skill：`backend/skills/project/`，挂载到 `/opt/bugfix/skills/project:ro`。
 - Hermes 生成 Skill：Hermes 数据卷内的 `/opt/data/skills/`，可自主创建和修改。
 - `skills.write_approval=false`，不要求人工批准生成 Skill。
 

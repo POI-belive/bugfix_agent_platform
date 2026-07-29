@@ -36,7 +36,7 @@ class Settings(BaseSettings):
     retry_multiplier: float = Field(default=2.0, ge=1, le=10)
     retry_jitter_ratio: float = Field(default=0.1, ge=0, le=1)
 
-    local_projects_root: Path = Path("../sample_projects/python")
+    local_projects_root: Path = Path("sample_projects/python")
     runtime_root: Path = Path(".runtime")
     agent_workspace_root: Path = Path("/workspace-data")
 
