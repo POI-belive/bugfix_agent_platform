@@ -1,0 +1,55 @@
+bugfix_agent_platform/backend/src/bugfix_platform/config.py
+  s_00213e192e557e::t_f32cebb4ee1e07 39
+bugfix_agent_platform/backend/docs/07-running.md
+  s_00213e192e557e::t_e2c5c5768fdd8c 1-256,258-261
+  s_00213e192e557e::t_f32cebb4ee1e07 257
+bugfix_agent_platform/README.md
+  s_00213e192e557e::t_e2c5c5768fdd8c 40,61,202-208
+  s_00213e192e557e::t_f32cebb4ee1e07 37,192-194
+bugfix_agent_platform/backend/docs/05-development-plan.md
+  s_00213e192e557e::t_e2c5c5768fdd8c 1-258
+bugfix_agent_platform/backend/environment.yml
+  s_00213e192e557e::t_e2c5c5768fdd8c 1-15
+bugfix_agent_platform/backend/docs/03-hermes-integration.md
+  s_00213e192e557e::t_e2c5c5768fdd8c 1-114,116-124,126-287
+  s_00213e192e557e::t_f32cebb4ee1e07 115,125
+bugfix_agent_platform/backend/docs/04-deployment.md
+  s_00213e192e557e::t_f32cebb4ee1e07 104
+  s_00213e192e557e::t_e2c5c5768fdd8c 1-103,105-191
+bugfix_agent_platform/backend/docs/01-requirements.md
+  s_00213e192e557e::t_e2c5c5768fdd8c 1-175
+bugfix_agent_platform/backend/.env.example
+  s_00213e192e557e::t_e2c5c5768fdd8c 25
+bugfix_agent_platform/backend/tests/conftest.py
+  s_00213e192e557e::t_e2c5c5768fdd8c 26
+bugfix_agent_platform/deploy/compose/compose.yaml
+  s_00213e192e557e::t_e2c5c5768fdd8c 48,83
+bugfix_agent_platform/backend/docs/02-architecture.md
+  s_00213e192e557e::t_e2c5c5768fdd8c 1-270,273-274,279-298,303-308,311-396
+  s_00213e192e557e::t_54e9b864c8de14 271-272,275-278,299-302,309-310
+bugfix_agent_platform/backend/docs/06-decisions-and-open-questions.md
+  s_00213e192e557e::t_e2c5c5768fdd8c 1-194
+bugfix_agent_platform/backend/README.md
+  s_00213e192e557e::t_f32cebb4ee1e07 4
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.16",
+  "base_commit_sha": "b5f656f208892844be887261fbd8eba2bf297f0a",
+  "prompts": {},
+  "humans": {
+    "h_b482b86d572014": {
+      "author": "neko <2038368045@qq.com>"
+    }
+  },
+  "sessions": {
+    "s_00213e192e557e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "019f7e7f-2537-7a21-bb61-79288c26154f",
+        "model": "gpt-5.5"
+      },
+      "human_author": "neko <2038368045@qq.com>"
+    }
+  }
+}
