@@ -1,0 +1,219 @@
+bugfix_agent_platform/frontend/src/stores/workflow-definition.ts
+  s_00213e192e557e::t_1a634711591ca5 1-27
+bugfix_agent_platform/frontend/src/pages/runs/RunsPage.vue
+  s_00213e192e557e::t_166b547c4017da 21-25,33-40,42-62,64-67,73-79,81-89,91-94,100-103,105-108,111-117,119-125,127-131,133-139
+  s_00213e192e557e::t_83f83e093a4056 1-20,26-32,41,63,68-72,80,90,95-99,104,109-110,118,126,132,140-200
+bugfix_agent_platform/frontend/src/entities/workflow/types.ts
+  s_00213e192e557e::t_c65ff2004e652e 1-69
+bugfix_agent_platform/frontend/src/widgets/approval-workbench/ApprovalWorkbench.vue
+  s_00213e192e557e::t_2bee66ed6e60e6 9,29-31
+  s_00213e192e557e::t_a40f06f9949c38 1-8,10-28,32-55,60,65-71,76-79,87-88,93-94,99-100,105-111,121-122,132-151,158,162-352
+  s_00213e192e557e::t_166b547c4017da 56-59,61-64,72-75,80-86,89-92,95-98,101-104,112-120,123-131,152-157,159-161
+bugfix_agent_platform/frontend/src/shared/components/StatusBadge.vue
+  s_00213e192e557e::t_48a8f16156ebca 22-24
+  s_00213e192e557e::t_166b547c4017da 36-40,42-45
+  s_00213e192e557e::t_83f83e093a4056 1-4,7-21,25-35,41,46-57
+  s_00213e192e557e::t_3fce7f70384faa 5-6
+bugfix_agent_platform/backend/src/bugfix_platform/webapp.py
+  s_00213e192e557e::t_b94552adbb9506 1-303
+bugfix_agent_platform/frontend/eslint.config.js
+  s_00213e192e557e::t_36e4c4838a0c39 1-6,14-29,34-39
+  s_00213e192e557e::t_2a6330712946f5 7-13,30-33
+bugfix_agent_platform/frontend/src/entities/run/projection.ts
+  s_00213e192e557e::t_a3c7663e9a9f32 1,33-80
+  s_00213e192e557e::t_e7bca7fe8d1726 21-23
+  s_00213e192e557e::t_1a634711591ca5 2-20,24-32,81
+bugfix_agent_platform/frontend/docs/08-open-questions.md
+  s_00213e192e557e::t_c7e90251d7ca69 3,7
+  s_00213e192e557e::t_dea7b17964c1ae 1-2,4-6,8-103
+bugfix_agent_platform/README.md
+  s_00213e192e557e::t_55dafc16be1544 63-68
+  s_00213e192e557e::t_486d9e14129f90 3-4,22-26,49-62,69-81,192
+bugfix_agent_platform/frontend/.prettierrc.json
+  s_00213e192e557e::t_36e4c4838a0c39 1-7
+bugfix_agent_platform/frontend/src/shared/api/langgraph.ts
+  s_00213e192e557e::t_c65ff2004e652e 1-5,8-34,36-61
+  s_00213e192e557e::t_6b7d4f60602b1d 7
+  s_00213e192e557e::t_3fce7f70384faa 35
+  s_00213e192e557e::t_89393e90aafa5e 6
+bugfix_agent_platform/frontend/docs/07-development-plan.md
+  s_00213e192e557e::t_c7e90251d7ca69 3,17-19
+  s_00213e192e557e::t_dea7b17964c1ae 1-2,4-16,20-255
+bugfix_agent_platform/frontend/tests/setup.ts
+  s_00213e192e557e::t_486d9e14129f90 1-7
+bugfix_agent_platform/deploy/compose/compose.yaml
+  s_00213e192e557e::t_486d9e14129f90 4-15
+bugfix_agent_platform/backend/langgraph.json
+  s_00213e192e557e::t_b94552adbb9506 9-11
+bugfix_agent_platform/frontend/index.html
+  s_00213e192e557e::t_36e4c4838a0c39 1-16
+bugfix_agent_platform/frontend/src/app/router/index.ts
+  s_00213e192e557e::t_09996ce364fd08 1-35
+bugfix_agent_platform/frontend/src/app/styles/base.css
+  s_00213e192e557e::t_09996ce364fd08 1-287
+bugfix_agent_platform/frontend/src/stores/preferences.ts
+  s_00213e192e557e::t_09996ce364fd08 1-24
+bugfix_agent_platform/frontend/vite.config.ts
+  s_00213e192e557e::t_36e4c4838a0c39 1-3,5,16,26,31,33
+  s_00213e192e557e::t_50b5f8ea0e4f23 4,6-15,17-25,27-30,32
+bugfix_agent_platform/frontend/src/types/elkjs.d.ts
+  s_00213e192e557e::t_ad0d44dbb122dc 1-5
+bugfix_agent_platform/frontend/src/app/styles/tokens.css
+  s_00213e192e557e::t_09996ce364fd08 1-53
+bugfix_agent_platform/frontend/docs/06-api-contract.md
+  s_00213e192e557e::t_dea7b17964c1ae 1-2,4-87,91-104,108-305
+  s_00213e192e557e::t_c7e90251d7ca69 3,88-90,105-107
+bugfix_agent_platform/frontend/src/widgets/workflow-canvas/WorkflowNode.vue
+  s_00213e192e557e::t_166b547c4017da 44-51,53-57,60-68,74-77
+  s_00213e192e557e::t_ad0d44dbb122dc 1-43,52,58-59,69-73,78-184
+bugfix_agent_platform/frontend/src/shared/format.ts
+  s_00213e192e557e::t_c65ff2004e652e 1-33
+bugfix_agent_platform/frontend/tsconfig.json
+  s_00213e192e557e::t_36e4c4838a0c39 1-11
+bugfix_agent_platform/frontend/src/pages/platform-health/PlatformHealthPage.vue
+  s_00213e192e557e::t_166b547c4017da 34-39,42-48,50-58,66-74
+  s_00213e192e557e::t_83f83e093a4056 1-33,40-41,49,59-65,75-173
+bugfix_agent_platform/frontend/src/widgets/workflow-canvas/layout.ts
+  s_00213e192e557e::t_ad0d44dbb122dc 2-67,69,72-117,121-123,125-132,134-140,165-199
+  s_00213e192e557e::t_3fce7f70384faa 68,70-71,133,141-161,163-164
+  s_00213e192e557e::t_f7636309b7ff3c 1,118-120,124,162
+bugfix_agent_platform/frontend/src/stores/run-list.ts
+  s_00213e192e557e::t_1a634711591ca5 1-43
+bugfix_agent_platform/frontend/docs/04-visual-design.md
+  s_00213e192e557e::t_dea7b17964c1ae 1-192
+bugfix_agent_platform/frontend/src/shared/api/platform.ts
+  s_00213e192e557e::t_2a6330712946f5 51,55
+  s_00213e192e557e::t_c65ff2004e652e 1-50,52-54,56-82
+bugfix_agent_platform/frontend/src/widgets/run-timeline/RunTimeline.vue
+  s_00213e192e557e::t_a40f06f9949c38 1-10,13-16,23-31,51-143
+  s_00213e192e557e::t_2a6330712946f5 11-12
+  s_00213e192e557e::t_166b547c4017da 17-22,32-50
+bugfix_agent_platform/frontend/.prettierignore
+  s_00213e192e557e::t_36e4c4838a0c39 1-5
+bugfix_agent_platform/frontend/docs/README.md
+  s_00213e192e557e::t_73bf75b6ef475c 1-2,4-8,11-28,30-34,51-60,62-69
+  s_00213e192e557e::t_c7e90251d7ca69 3,9-10,29,35-50,61
+bugfix_agent_platform/frontend/docs/01-requirements.md
+  s_00213e192e557e::t_73bf75b6ef475c 1-171
+bugfix_agent_platform/backend/src/bugfix_platform/agents/resources/workflow_ui.yaml
+  s_00213e192e557e::t_b94552adbb9506 1-230
+bugfix_agent_platform/frontend/src/App.vue
+  s_00213e192e557e::t_3fce7f70384faa 11,26,97
+  s_00213e192e557e::t_166b547c4017da 27-41,44-60,62-67,69-92,94-96
+  s_00213e192e557e::t_09996ce364fd08 1-10,12-25,42-43,61,68,93,98
+bugfix_agent_platform/frontend/src/shared/api/errors.ts
+  s_00213e192e557e::t_c65ff2004e652e 1-25
+bugfix_agent_platform/deploy/docker/frontend.Dockerfile
+  s_00213e192e557e::t_486d9e14129f90 1-17
+bugfix_agent_platform/frontend/docs/05-technical-architecture.md
+  s_00213e192e557e::t_dea7b17964c1ae 1-2,4-99,102-333
+  s_00213e192e557e::t_c7e90251d7ca69 3,100-101
+bugfix_agent_platform/frontend/src/widgets/workflow-canvas/WorkflowCanvas.vue
+  s_00213e192e557e::t_55dafc16be1544 26
+  s_00213e192e557e::t_a21cfbdd4d345a 7,34-45
+  s_00213e192e557e::t_ad0d44dbb122dc 1-6,8-25,27-33,46-60,66-69,83-95,97-104,110-202
+  s_00213e192e557e::t_166b547c4017da 61-65,70-82,105-109
+  s_00213e192e557e::t_4cee139f67c33a 96
+bugfix_agent_platform/frontend/src/widgets/workflow-canvas/WorkflowGroupNode.vue
+  s_00213e192e557e::t_ad0d44dbb122dc 1-10,19-20,30-36,41-135
+  s_00213e192e557e::t_166b547c4017da 11-18,21-29,37-40
+bugfix_agent_platform/frontend/vitest.config.ts
+  s_00213e192e557e::t_36e4c4838a0c39 1-19
+bugfix_agent_platform/frontend/src/widgets/quality-gate/QualityGatePanel.vue
+  s_00213e192e557e::t_06ad0a04d57653 42,100
+  s_00213e192e557e::t_3fce7f70384faa 6-7
+  s_00213e192e557e::t_166b547c4017da 40-41,43-48,54-72
+  s_00213e192e557e::t_a40f06f9949c38 1-5,8-39,49-53,73-99,101-151
+bugfix_agent_platform/frontend/src/entities/workflow/runtime-node.ts
+  s_00213e192e557e::t_1a634711591ca5 1-18,23-36,38
+  s_00213e192e557e::t_55dafc16be1544 19-22
+  s_00213e192e557e::t_3fce7f70384faa 37
+bugfix_agent_platform/frontend/package.json
+  s_00213e192e557e::t_812a3b7f5e1fda 48
+  s_00213e192e557e::t_36e4c4838a0c39 1-34,36-41,43-46,49-53
+  s_00213e192e557e::t_571785d3144430 47
+  s_00213e192e557e::t_5f5f52f5157d6f 35,42
+bugfix_agent_platform/frontend/tsconfig.node.json
+  s_00213e192e557e::t_36e4c4838a0c39 1-17
+bugfix_agent_platform/frontend/pnpm-workspace.yaml
+  s_00213e192e557e::t_ef59540b1a539e 4-6
+  s_00213e192e557e::t_903f69d735a90f 2-3
+  s_00213e192e557e::t_3f624571141747 1
+bugfix_agent_platform/frontend/src/entities/run/types.ts
+  s_00213e192e557e::t_c65ff2004e652e 1-50,52-69
+  s_00213e192e557e::t_3fce7f70384faa 51
+bugfix_agent_platform/frontend/src/pages/run-create/RunCreatePage.vue
+  s_00213e192e557e::t_83f83e093a4056 1-104,111-117,125-127,134-138,143-149,156-162,169-175,186,197-198,208,218-226,237,246,250-252,268-274,278-279,283-284,288-405
+  s_00213e192e557e::t_166b547c4017da 105-110,118-124,128-133,139-142,150-155,163-168,176-185,187-196,199-207,209-217,227-236,238-245,247-249,253-267,275-277,280-282,285-287
+bugfix_agent_platform/backend/src/bugfix_platform/infrastructure/runtimes/hermes.py
+  s_00213e192e557e::t_aead585dcbf14c 440,445-446
+bugfix_agent_platform/frontend/tsconfig.app.json
+  s_00213e192e557e::t_36e4c4838a0c39 1-28
+bugfix_agent_platform/deploy/nginx/frontend.conf
+  s_00213e192e557e::t_486d9e14129f90 1-21
+bugfix_agent_platform/frontend/src/app/styles/element.css
+  s_00213e192e557e::t_09996ce364fd08 1-37
+bugfix_agent_platform/backend/tests/test_webapp.py
+  s_00213e192e557e::t_b94552adbb9506 1-92
+bugfix_agent_platform/frontend/docs/03-workflow-canvas.md
+  s_00213e192e557e::t_73bf75b6ef475c 1-288
+bugfix_agent_platform/frontend/docs/02-information-architecture.md
+  s_00213e192e557e::t_73bf75b6ef475c 1-245
+bugfix_agent_platform/frontend/src/pages/run-detail/RunDetailPage.vue
+  s_00213e192e557e::t_e7bca7fe8d1726 127,129-132,134
+  s_00213e192e557e::t_48a8f16156ebca 59-63,128
+  s_00213e192e557e::t_166b547c4017da 116-121,145-152,155-158,190-193,195-198,200-202,209-214,230-233,243-245,248-250,254-256,260-262,268-270,284-286,295-297,304-306
+  s_00213e192e557e::t_ab5286025c8a67 1-12,14-32,34-38,47-58,64-69,85-115,122-126,135-144,153-154,159-189,194,199,203-208,215-229,234-242,246-247,251-253,257-259,263-267,271-283,287-294,298-303,307-561
+  s_00213e192e557e::t_1454a791debc8f 33,39-46,72-82
+  s_00213e192e557e::t_55dafc16be1544 13,70-71,83-84
+  s_00213e192e557e::t_886ed75b6bfc03 133
+bugfix_agent_platform/frontend/tests/projection.test.ts
+  s_00213e192e557e::t_a3c7663e9a9f32 3-6,27-60
+  s_00213e192e557e::t_486d9e14129f90 1-2,7-26,61-62
+bugfix_agent_platform/frontend/src/main.ts
+  s_00213e192e557e::t_3fce7f70384faa 14
+  s_00213e192e557e::t_8655d883ca1565 7
+  s_00213e192e557e::t_09996ce364fd08 1-6,8-13
+bugfix_agent_platform/frontend/src/stores/active-run.ts
+  s_00213e192e557e::t_af95f2fa360501 86,88-89
+  s_00213e192e557e::t_1f44ffaa70e80a 116-118
+  s_00213e192e557e::t_a3c7663e9a9f32 1,10
+  s_00213e192e557e::t_1a634711591ca5 2-9,11-60,62,64-67,69-85,87,90-99,108-115,119-128,130-143,151,153-241,247-267,269,271-272,274-340
+  s_00213e192e557e::t_3fce7f70384faa 100-107,242-246
+  s_00213e192e557e::t_1aebfba781ef5e 129,147
+  s_00213e192e557e::t_b77ae8c14123b1 61,63,68,268,270,273
+  s_00213e192e557e::t_55dafc16be1544 144-146,148-150,152
+bugfix_agent_platform/frontend/src/widgets/node-inspector/NodeInspector.vue
+  s_00213e192e557e::t_3fce7f70384faa 15
+  s_00213e192e557e::t_166b547c4017da 62-64,66-69,85-91,94-100,103-112,122-138
+  s_00213e192e557e::t_a40f06f9949c38 1-14,16-61,65,70-84,92-93,101-102,113-121,139-269
+bugfix_agent_platform/frontend/.gitignore
+  s_00213e192e557e::t_36e4c4838a0c39 1-7
+bugfix_agent_platform/backend/pyproject.toml
+  s_00213e192e557e::t_b94552adbb9506 12
+bugfix_agent_platform/backend/uv.lock
+  s_00213e192e557e::t_52339610f0d552 62,93
+bugfix_agent_platform/frontend/pnpm-lock.yaml
+  s_00213e192e557e::t_1fe16ea61246ff 1-3812
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.16",
+  "base_commit_sha": "ecd44da015e3a7b0bc2c00c8ec6876065b30fb51",
+  "prompts": {},
+  "humans": {
+    "h_b482b86d572014": {
+      "author": "neko <2038368045@qq.com>"
+    }
+  },
+  "sessions": {
+    "s_00213e192e557e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "019f7e7f-2537-7a21-bb61-79288c26154f",
+        "model": "gpt-5.6-sol"
+      },
+      "human_author": "neko <2038368045@qq.com>"
+    }
+  }
+}
