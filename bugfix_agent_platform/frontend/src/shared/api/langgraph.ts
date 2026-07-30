@@ -23,11 +23,12 @@ export async function createBugfixRun(
   input: CreateBugfixRunInput,
 ): Promise<{ thread: Thread<BugfixState>; run: Run }> {
   const assistantId = await resolveBugfixAssistantId()
+  const displayTitle = input.bug_title?.trim() || '待推断的应用问题'
   const thread = await langGraphClient.threads.create({
     graphId: 'bugfix',
     metadata: {
       workflow_id: 'bugfix',
-      bug_title: input.bug_title,
+      bug_title: displayTitle,
       project_path: input.project_path,
     },
   })
@@ -35,7 +36,7 @@ export async function createBugfixRun(
     input: { ...input },
     metadata: {
       workflow_id: 'bugfix',
-      bug_title: input.bug_title,
+      bug_title: displayTitle,
       project_path: input.project_path,
     },
     onDisconnect: 'continue',

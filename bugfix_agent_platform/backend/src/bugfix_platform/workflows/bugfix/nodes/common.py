@@ -22,6 +22,12 @@ _APPROVAL_EXAMPLES = (
     '{"approved": true}',
     '{"approved": false, "feedback": "请补充边界测试"}',
 )
+_DEFAULT_BUG_TITLE = "待推断的应用问题"
+_DEFAULT_BUG_DESCRIPTION = (
+    "用户未提供明确 Bug 描述。请结合项目代码、现有测试、项目内 BUG.md/"
+    "README 等线索，以及测试执行结果，主动推断最可能的问题。若证据不足以形成"
+    "可验证修复，请在分诊阶段请求人工补充信息。"
+)
 
 
 def _approval_input_error(
@@ -115,17 +121,56 @@ def parse_approval_response(response: Any) -> ApprovalDecision:
         ) from exc
 
 
+def _optional_text(state: BugFixState, key: str) -> str:
+    """读取可选输入字段，并把 None/空白统一视为缺失。"""
+
+    value = state.get(key)
+    return value.strip() if isinstance(value, str) else ""
+
+
+def _optional_steps(state: BugFixState) -> list[str]:
+    """读取可选复现步骤，过滤空行和非字符串值。"""
+
+    steps = state.get("reproduction_steps", [])
+    if not isinstance(steps, list):
+        return []
+    return [step.strip() for step in steps if isinstance(step, str) and step.strip()]
+
+
+def _build_bug_ticket(state: BugFixState) -> BugTicket:
+    """把可能很粗糙的外部输入整理为 Agent 可消费的 Bug 单。"""
+
+    title = _optional_text(state, "bug_title") or _DEFAULT_BUG_TITLE
+    provided_description = _optional_text(state, "bug_description")
+    description_parts = [provided_description] if provided_description else []
+
+    expected_behavior = _optional_text(state, "expected_behavior")
+    actual_behavior = _optional_text(state, "actual_behavior")
+    reproduction_steps = _optional_steps(state)
+
+    if not description_parts:
+        description_parts.append(_DEFAULT_BUG_DESCRIPTION)
+    if expected_behavior:
+        description_parts.append(f"用户提供的预期行为：{expected_behavior}")
+    if actual_behavior:
+        description_parts.append(f"用户提供的实际行为：{actual_behavior}")
+    if reproduction_steps:
+        description_parts.append("用户提供的复现线索：\n" + "\n".join(reproduction_steps))
+
+    return BugTicket(
+        title=title,
+        description="\n\n".join(description_parts),
+        reproduction_steps=reproduction_steps,
+        expected_behavior=expected_behavior or None,
+        actual_behavior=actual_behavior or None,
+    )
+
+
 def intake(state: BugFixState) -> dict[str, Any]:
     """校验输入并创建隔离工作区；同一 Run 恢复时保持幂等。"""
 
     run_id = state.get("run_id") or uuid.uuid4().hex
-    bug = BugTicket(
-        title=state["bug_title"],
-        description=state["bug_description"],
-        reproduction_steps=state.get("reproduction_steps", []),
-        expected_behavior=state.get("expected_behavior") or None,
-        actual_behavior=state.get("actual_behavior") or None,
-    )
+    bug = _build_bug_ticket(state)
     source = Path(state["project_path"])
     if not source.is_absolute():
         source = get_settings().local_projects_root / source

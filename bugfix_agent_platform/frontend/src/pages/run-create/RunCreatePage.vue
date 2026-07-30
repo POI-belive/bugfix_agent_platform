@@ -29,14 +29,6 @@ const form = reactive({
 
 const rules: FormRules = {
   projectId: [{ required: true, message: '请选择测试项目', trigger: 'change' }],
-  bugTitle: [
-    { required: true, message: '请输入 Bug 标题', trigger: 'blur' },
-    { min: 4, message: '标题至少需要 4 个字符', trigger: 'blur' },
-  ],
-  bugDescription: [{ required: true, message: '请描述 Bug 现象', trigger: 'blur' }],
-  reproductionSteps: [{ required: true, message: '请输入复现步骤', trigger: 'blur' }],
-  expectedBehavior: [{ required: true, message: '请输入预期行为', trigger: 'blur' }],
-  actualBehavior: [{ required: true, message: '请输入实际行为', trigger: 'blur' }],
   testCommand: [{ required: true, message: '请输入测试命令', trigger: 'blur' }],
 }
 
@@ -68,22 +60,37 @@ function splitCommand(value: string): string[] {
   return value.match(/(?:[^\s"]+|"[^"]*")+/g)?.map((part) => part.replace(/^"|"$/g, '')) ?? []
 }
 
+function optionalText(value: string): string | undefined {
+  const trimmed = value.trim()
+  return trimmed || undefined
+}
+
+function optionalSteps(value: string): string[] | undefined {
+  const steps = value
+    .split('\n')
+    .map((item) => item.replace(/^\s*\d+[.)、]?\s*/, '').trim())
+    .filter(Boolean)
+  return steps.length > 0 ? steps : undefined
+}
+
 async function submit(): Promise<void> {
   const valid = await formRef.value?.validate().catch(() => false)
   if (!valid || !selectedProject.value) return
   submitting.value = true
   pageError.value = ''
   try {
+    const bugTitle = optionalText(form.bugTitle)
+    const bugDescription = optionalText(form.bugDescription)
+    const reproductionSteps = optionalSteps(form.reproductionSteps)
+    const expectedBehavior = optionalText(form.expectedBehavior)
+    const actualBehavior = optionalText(form.actualBehavior)
     const input: CreateBugfixRunInput = {
       project_path: selectedProject.value.relative_path,
-      bug_title: form.bugTitle.trim(),
-      bug_description: form.bugDescription.trim(),
-      reproduction_steps: form.reproductionSteps
-        .split('\n')
-        .map((item) => item.replace(/^\s*\d+[.)、]?\s*/, '').trim())
-        .filter(Boolean),
-      expected_behavior: form.expectedBehavior.trim(),
-      actual_behavior: form.actualBehavior.trim(),
+      ...(bugTitle ? { bug_title: bugTitle } : {}),
+      ...(bugDescription ? { bug_description: bugDescription } : {}),
+      ...(reproductionSteps ? { reproduction_steps: reproductionSteps } : {}),
+      ...(expectedBehavior ? { expected_behavior: expectedBehavior } : {}),
+      ...(actualBehavior ? { actual_behavior: actualBehavior } : {}),
       risk_override: form.riskOverride,
       test_command: splitCommand(form.testCommand),
     }
@@ -110,8 +117,8 @@ async function submit(): Promise<void> {
         >
           <PhArrowLeft :size="16" /> 返回运行列表
         </ElButton>
-        <h2>提交一张清晰的 Bug 单</h2>
-        <p>平台会依次完成分诊、调查、修复、测试与审核。信息越具体，Agent 越容易形成可验证的修改。</p>
+        <h2>提交 Bug 线索</h2>
+        <p>可以只选择项目并启动，让 Agent 先结合代码、测试和项目文档推断问题；信息越具体，越容易形成可验证修复。</p>
       </div>
     </div>
 
@@ -171,7 +178,7 @@ async function submit(): Promise<void> {
           <section class="form-section">
             <div class="section-heading">
               <span><PhBug :size="18" /></span>
-              <div><strong>问题描述</strong><small>提供观察到的现象，以及期望结果和真实结果。</small></div>
+              <div><strong>问题线索</strong><small>这些字段都是可选项；信息不足时分诊 Agent 会请求人工补充。</small></div>
             </div>
             <ElFormItem
               label="Bug 标题"
@@ -181,7 +188,7 @@ async function submit(): Promise<void> {
                 v-model="form.bugTitle"
                 maxlength="120"
                 show-word-limit
-                placeholder="例如：折扣为 0 时订单结算抛出除零异常"
+                placeholder="可选，例如：折扣为 0 时订单结算异常"
               />
             </ElFormItem>
             <ElFormItem
@@ -192,7 +199,7 @@ async function submit(): Promise<void> {
                 v-model="form.bugDescription"
                 type="textarea"
                 :rows="4"
-                placeholder="影响范围、出现频率、已知线索等"
+                placeholder="可选，影响范围、出现频率、用户原话、日志片段或任何已知线索"
               />
             </ElFormItem>
             <div class="two-columns">
@@ -232,7 +239,7 @@ async function submit(): Promise<void> {
                 v-model="form.reproductionSteps"
                 type="textarea"
                 :rows="5"
-                placeholder="1. 启动测试项目&#10;2. 调用 calculate_discount(100, 0)&#10;3. 观察异常"
+                placeholder="可选，每行一个线索。例如：&#10;1. 启动测试项目&#10;2. 调用 calculate_discount(100, 0)&#10;3. 观察异常"
               />
             </ElFormItem>
             <ElFormItem

@@ -187,15 +187,21 @@ Artifact ID 由后端生成。前端不能把本地绝对路径直接拼入 URL�
 ```ts
 interface CreateBugfixRunInput {
   project_path: string
-  bug_title: string
-  bug_description: string
-  reproduction_steps: string[]
-  expected_behavior: string
-  actual_behavior: string
+  bug_title?: string
+  bug_description?: string
+  reproduction_steps?: string[]
+  expected_behavior?: string
+  actual_behavior?: string
   risk_override: boolean
   test_command: string[]
 }
 ```
+
+只有 `project_path`、`risk_override` 和 `test_command` 是前端固定提交的字段。
+Bug 标题、描述、复现步骤、预期行为和实际行为都是可选线索。字段缺失时，
+后端 intake 会生成“待推断的应用问题”占位 Bug 单，交给分诊 Agent 结合项目
+代码、测试和项目文档主动推断；证据不足时再通过 `bug_information_required`
+中断请求人工补充。
 
 流程：
 

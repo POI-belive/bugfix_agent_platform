@@ -34,11 +34,11 @@ export interface BugfixState extends Record<string, unknown> {
 
 export interface CreateBugfixRunInput {
   project_path: string
-  bug_title: string
-  bug_description: string
-  reproduction_steps: string[]
-  expected_behavior: string
-  actual_behavior: string
+  bug_title?: string
+  bug_description?: string
+  reproduction_steps?: string[]
+  expected_behavior?: string
+  actual_behavior?: string
   risk_override: boolean
   test_command: string[]
 }

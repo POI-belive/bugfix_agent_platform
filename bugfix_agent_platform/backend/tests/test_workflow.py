@@ -31,6 +31,30 @@ def workflow_input() -> dict[str, Any]:
 
 
 @pytest.mark.asyncio
+async def test_sparse_bug_input_is_normalized_for_agent_inference(
+    install_container,
+) -> None:
+    """用户只给项目和测试命令时，工作流应构造待推断 Bug 单继续分诊。"""
+
+    install_container()
+    graph = build_graph(checkpointer=InMemorySaver())
+    config = {"configurable": {"thread_id": "sparse-input"}}
+
+    waiting = await graph.ainvoke(
+        {
+            "project_path": "division_bug",
+            "test_command": ["python", "-m", "pytest", "-q"],
+        },
+        config,
+    )
+
+    assert waiting["bug"]["title"] == "待推断的应用问题"
+    assert "主动推断最可能的问题" in waiting["bug"]["description"]
+    assert waiting["triage"]["ready"] is True
+    assert waiting["__interrupt__"][0].value["kind"] == "patch_approval"
+
+
+@pytest.mark.asyncio
 async def test_happy_path_stops_for_approval_and_delivers(
     install_container,
     sample_root: Path,

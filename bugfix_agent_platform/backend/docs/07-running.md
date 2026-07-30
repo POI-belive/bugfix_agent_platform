@@ -78,6 +78,23 @@ BUGFIX_TEST_RUNNER=fake
 
 `risk_override=true` 只用于这个受控样例，避免分诊把除零异常判为高风险后先进入人工信息确认；真实项目不要默认开启。
 
+也可以只提交最少输入，让分诊 Agent 自己从项目代码、测试和 BUG.md 中推断问题：
+
+```json
+{
+  "project_path": "division_bug",
+  "risk_override": false,
+  "test_command": [
+    "python",
+    "-m",
+    "pytest",
+    "-q"
+  ]
+}
+```
+
+当证据不足时，工作流会进入信息补充节点，而不是在入口处拒绝运行。
+
 工作流会在 `human_approval` 暂停。恢复值：
 
 ```json
