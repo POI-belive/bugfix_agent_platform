@@ -1,0 +1,116 @@
+bugfix_agent_platform/backend/docs/01-requirements.md
+  s_00213e192e557e::t_deeba96eae783b 24-25,123
+bugfix_agent_platform/scripts/start_dependencies.sh
+  s_00213e192e557e::t_b6bee97d97b336 23
+bugfix_agent_platform/backend/src/bugfix_platform/model_gateway/app.py
+  s_00213e192e557e::t_39b0705ddf2b0d 247-249,254-258,264-266,278-282,334,343,407,456,464,468,491-495
+  s_00213e192e557e::t_9f559aec6c3186 174-183
+  s_00213e192e557e::t_18a2763eb39856 1-4,7-62,64-65,69-120,122-124,126-134,137-148,496-522
+  s_00213e192e557e::t_6254019a7c9847 6,63,66-68,149-173,184-246,250-253,259-263,267-277,283-333,335-342,344-406,408-455,457-463,465-467,469-490
+  s_00213e192e557e::t_098141b8e462df 5,121,125
+  s_00213e192e557e::t_576324851a16b0 135-136
+bugfix_agent_platform/frontend/src/App.vue
+  s_00213e192e557e::t_8ef19d00ee0c8f 5,84-86
+  s_00213e192e557e::t_0f4109f27ab721 13,16,21,24,26-27,31-33,38,44
+  s_00213e192e557e::t_69644848c4e009 6,25,28-30,34,36-37,39-43,45-46,90-96,98-99,101
+  s_00213e192e557e::t_d0c9b2df69a291 87
+bugfix_agent_platform/backend/docs/03-hermes-integration.md
+  s_00213e192e557e::t_bd6421bfaeef79 212-213,218,224-226,229-230,232-234,236-237
+bugfix_agent_platform/frontend/docs/06-api-contract.md
+  s_00213e192e557e::t_698eadcdf03448 222,227,233-234,236-248,253-257,261-262,265-270
+  s_00213e192e557e::t_535c9c75d2bc38 214,216-221,223-226,228-232,249-252,258-260,271-274,287,315,325
+  s_00213e192e557e::t_bad1cf114c0253 263-264
+  s_00213e192e557e::t_6254b0a1336e26 235
+bugfix_agent_platform/deploy/compose/.env.example
+  s_00213e192e557e::t_b6bee97d97b336 5
+bugfix_agent_platform/frontend/src/shared/api/platform.ts
+  s_00213e192e557e::t_853a3c9cb7113e 41,43-46,48-51,66,68-69,75,79-83,85-86,104,106-111
+  s_00213e192e557e::t_86b2ac8b31fba7 42,47,52-62,67,70-74,105
+bugfix_agent_platform/frontend/src/app/styles/base.css
+  s_00213e192e557e::t_ed3b4eda6e8a72 132-133,138,147
+  s_00213e192e557e::t_e34887e03331df 117-119,123,128-131,135,139,143-144,148,151-180
+bugfix_agent_platform/backend/.env.example
+  s_00213e192e557e::t_2865d97a535066 35
+  s_00213e192e557e::t_f5b7b69d05b7b1 37-38
+bugfix_agent_platform/frontend/src/pages/model-settings/ModelSettingsPage.vue
+  s_00213e192e557e::t_3dc63cdf563dc8 12-13,16,33-37,46-47,53-60,76-85
+  s_00213e192e557e::t_322e94c5eb8b8c 19-23,27-30,39-41,61,65-75,86,94,121,125,135-152,154,169,172,178,181,186-196,216-217
+  s_00213e192e557e::t_4fd4863a740f07 122
+  s_00213e192e557e::t_20c3109651f15d 220,222-228
+  s_00213e192e557e::t_8ef19d00ee0c8f 1-11,14-15,17-18,24-26,31-32,38,42-45,48-52,62-64,87-93,95-120,123-124,126-134,153,155-168,170-171,173-177,179-180,182-185,197-215,218-219,221,229-309
+bugfix_agent_platform/deploy/docker/model-gateway.Dockerfile
+  s_00213e192e557e::t_b6bee97d97b336 1-15
+bugfix_agent_platform/deploy/compose/compose.yaml
+  s_00213e192e557e::t_b6bee97d97b336 28-52,63-64,81-82,99-100,119-120
+  s_00213e192e557e::t_bce5a868bcc210 62,98
+bugfix_agent_platform/scripts/doctor.sh
+  s_00213e192e557e::t_c73596cd2e86c6 60-62,64
+bugfix_agent_platform/backend/src/bugfix_platform/config.py
+  s_00213e192e557e::t_2865d97a535066 48
+bugfix_agent_platform/backend/docs/04-deployment.md
+  s_00213e192e557e::t_d2389ad5ed10c2 83-84,136-137
+  s_00213e192e557e::t_bad1cf114c0253 130
+  s_00213e192e557e::t_7c0a9816dcd4ad 138
+bugfix_agent_platform/backend/docs/07-running.md
+  s_00213e192e557e::t_bad1cf114c0253 128,136,142,172
+  s_00213e192e557e::t_535c9c75d2bc38 140
+  s_00213e192e557e::t_fe692dd3c67caa 12,135,137-139
+bugfix_agent_platform/backend/src/bugfix_platform/model_gateway/__init__.py
+  s_00213e192e557e::t_18a2763eb39856 1
+bugfix_agent_platform/backend/docs/06-decisions-and-open-questions.md
+  s_00213e192e557e::t_a0dc8964b8e260 71,75-87,113,117-119
+bugfix_agent_platform/frontend/src/app/router/index.ts
+  s_00213e192e557e::t_8ef19d00ee0c8f 34-39
+bugfix_agent_platform/frontend/src/pages/runs/RunsPage.vue
+  s_00213e192e557e::t_03c85ebc386db5 12,16,20,23,28,62-65,67,79-80
+  s_00213e192e557e::t_19373487f152cc 2-11,22,24-27,29,49-61,66,68-78,81-85,230-266
+  s_00213e192e557e::t_df82e2345392c1 267
+bugfix_agent_platform/backend/src/bugfix_platform/webapp.py
+  s_00213e192e557e::t_40147d2f2852d5 94,99,107-111,335-339
+  s_00213e192e557e::t_cf2019ae78b5d2 24,26,114-128,196-223
+  s_00213e192e557e::t_34c70c5e6db1df 228
+  s_00213e192e557e::t_2865d97a535066 165-169
+  s_00213e192e557e::t_3d81766e55b600 17,91-93,95-98,100-106,112-113,191-195,224-227,229-232,322,327-329
+  s_00213e192e557e::t_acde4dbc49032b 20-22,27,323-326,330-334,340-348
+  s_00213e192e557e::t_27f3c8ad11aa7a 23,25
+  s_00213e192e557e::t_880af48b127047 164
+  s_00213e192e557e::t_8109975e43ba84 349-350
+bugfix_agent_platform/backend/src/bugfix_platform/model_gateway/config.py
+  s_00213e192e557e::t_d86b0459004504 93
+  s_00213e192e557e::t_18a2763eb39856 1-7,9-11,13,27-29,31-33,35-43,45-48,50-56,62-87,90,92,97-99,101-103,105-129,131,140-156
+  s_00213e192e557e::t_6a02429008b05f 8
+  s_00213e192e557e::t_2ed726605c970f 12,14-26,30,34,44,49,57-61,88-89,91,94-96,100,104,130,132-139
+bugfix_agent_platform/backend/tests/test_model_gateway.py
+  s_00213e192e557e::t_da994d2b5ca537 10-15,39-42,73-82,84-127
+  s_00213e192e557e::t_1242b7ffce0c72 1-9,16-38,43-64
+  s_00213e192e557e::t_1261c52eb2a6ed 65-72,83
+bugfix_agent_platform/frontend/src/stores/model-config.ts
+  s_00213e192e557e::t_acbd4ebc59f92e 1-83
+bugfix_agent_platform/backend/tests/test_webapp.py
+  s_00213e192e557e::t_b55c57a4882997 10,95-100,102,106-108,113-120
+  s_00213e192e557e::t_30d7ec795ab7dd 109-112,124,126-128
+  s_00213e192e557e::t_eea1be7569b0e9 5,101,103-105,121-123,125,129
+bugfix_agent_platform/backend/docs/02-architecture.md
+  s_00213e192e557e::t_16510e645655cb 27,37-38
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.18",
+  "base_commit_sha": "4a9cb7053958174a5e7818d7b68b2392f502632c",
+  "prompts": {},
+  "humans": {
+    "h_b482b86d572014": {
+      "author": "neko <2038368045@qq.com>"
+    }
+  },
+  "sessions": {
+    "s_00213e192e557e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "019f7e7f-2537-7a21-bb61-79288c26154f",
+        "model": "gpt-5.5"
+      },
+      "human_author": "neko <2038368045@qq.com>"
+    }
+  }
+}
