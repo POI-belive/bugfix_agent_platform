@@ -1,0 +1,41 @@
+bugfix_agent_platform/backend/src/bugfix_platform/workflows/bugfix/nodes/common.py
+  s_00213e192e557e::t_6f9d9b60d57cb7 25-30,124-168,173
+bugfix_agent_platform/backend/docs/07-running.md
+  s_00213e192e557e::t_a42e062b72bafd 81-97
+bugfix_agent_platform/frontend/src/entities/run/types.ts
+  s_00213e192e557e::t_71752f828bde87 37-41
+bugfix_agent_platform/frontend/docs/06-api-contract.md
+  s_00213e192e557e::t_a42e062b72bafd 190-194,200-204
+  s_00213e192e557e::t_459efdcb2c5192 205
+bugfix_agent_platform/frontend/src/pages/run-create/RunCreatePage.vue
+  s_00213e192e557e::t_61088ae1b9f095 82-86,89-93
+  s_00213e192e557e::t_71752f828bde87 63-75,120-121,181,191,202,242
+bugfix_agent_platform/backend/src/bugfix_platform/agents/resources/prompts/triage/task.md
+  s_00213e192e557e::t_02ffb9c3a6a5c0 12-15
+bugfix_agent_platform/backend/tests/test_workflow.py
+  s_00213e192e557e::t_02ffb9c3a6a5c0 34-56
+  s_00213e192e557e::t_1af787fb54b389 33
+bugfix_agent_platform/frontend/src/shared/api/langgraph.ts
+  s_00213e192e557e::t_71752f828bde87 26,31,39
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.16",
+  "base_commit_sha": "721e7de00305205c664ec7b896b2dff1ad0318d3",
+  "prompts": {},
+  "humans": {
+    "h_b482b86d572014": {
+      "author": "neko <2038368045@qq.com>"
+    }
+  },
+  "sessions": {
+    "s_00213e192e557e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "019f7e7f-2537-7a21-bb61-79288c26154f",
+        "model": "gpt-5.5"
+      },
+      "human_author": "neko <2038368045@qq.com>"
+    }
+  }
+}
