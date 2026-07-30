@@ -114,29 +114,70 @@ a {
 }
 
 .sidebar-note {
-  display: flex;
+  position: relative;
+  display: grid;
+  grid-template-columns: 18px 1fr;
   align-items: center;
   gap: 10px;
   margin-top: auto;
-  padding: 13px 10px 3px;
+  padding: 13px 10px 3px 14px;
   border-top: 1px solid rgb(255 255 255 / 9%);
   color: #8fa0b0;
 }
 
-.sidebar-note span,
-.sidebar-note small {
-  display: block;
+.sidebar-note:hover {
+  color: #fff;
 }
 
-.sidebar-note span {
+.sidebar-note div > span,
+.sidebar-note div > small {
+  display: block;
+  min-width: 0;
+}
+
+.sidebar-note div > span {
+  overflow: hidden;
   color: #c9d2dc;
   font-size: 11px;
   font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.sidebar-note small {
+.sidebar-note div > small {
+  overflow: hidden;
   margin-top: 3px;
   font-size: 10px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.model-note-dot {
+  position: absolute;
+  top: 15px;
+  left: 0;
+  width: 8px;
+  min-width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.model-note.is-configured .model-note-dot {
+  background: #30d158;
+  box-shadow: 0 0 0 4px rgb(48 209 88 / 11%);
+}
+
+.model-note.is-missing .model-note-dot {
+  background: #ff453a;
+  box-shadow: 0 0 0 4px rgb(255 69 58 / 11%);
+}
+
+.model-note.is-configured svg {
+  color: #30d158;
+}
+
+.model-note.is-missing svg {
+  color: #ff8a82;
 }
 
 .app-main {

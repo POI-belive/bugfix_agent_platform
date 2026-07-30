@@ -32,7 +32,6 @@ UV_CACHE_DIR="${project_root}/backend/.runtime/uv-cache" \
 # 只解析 Compose，不启动或修改容器。
 if command -v docker >/dev/null 2>&1; then
   BUGFIX_HERMES_API_KEY="validation-only-key" \
-  DEEPSEEK_API_KEY="validation-only-key" \
   BUGFIX_SANDBOX_API_KEY="validation-only-key" \
   BUGFIX_HOST_WORKSPACE_ROOT="${project_root}/backend/.runtime/workspaces" \
   docker compose -f "${project_root}/deploy/compose/compose.yaml" config --quiet

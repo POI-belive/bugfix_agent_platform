@@ -2,24 +2,48 @@
 import {
   PhActivity,
   PhBug,
-  PhChartLineUp,
+  PhGearSix,
+  PhKey,
   PhListBullets,
   PhMoon,
   PhPlus,
   PhSun,
 } from '@phosphor-icons/vue'
 import zhCn from 'element-plus/es/locale/lang/zh-cn'
-import { computed, onMounted } from 'vue'
+import { computed, onMounted, watch } from 'vue'
 import { useRoute } from 'vue-router'
 
+import { useModelConfigStore } from './stores/model-config'
 import { usePreferenceStore } from './stores/preferences'
 
 const route = useRoute()
 const preferences = usePreferenceStore()
+const modelConfigStore = useModelConfigStore()
 
 const pageTitle = computed(() => String(route.meta.title ?? 'BugFix Control'))
+const modelConfigured = computed(() => modelConfigStore.configured)
+const modelStatusLabel = computed(() => {
+  if (modelConfigStore.loading) return '读取模型配置'
+  if (modelConfigStore.error) return '模型配置读取失败'
+  return modelConfigured.value ? '模型已配置' : '模型未配置'
+})
+const modelStatusDetail = computed(() => {
+  if (modelConfigStore.error) return modelConfigStore.error
+  if (!modelConfigStore.config) return 'Model Gateway'
+  return `${modelConfigStore.config.provider} / ${modelConfigStore.config.model}`
+})
 
-onMounted(() => preferences.applyTheme())
+onMounted(() => {
+  preferences.applyTheme()
+  void modelConfigStore.load()
+})
+
+watch(
+  () => route.fullPath,
+  () => {
+    void modelConfigStore.load()
+  },
+)
 </script>
 
 <template>
@@ -57,15 +81,24 @@ onMounted(() => preferences.applyTheme())
             <PhActivity :size="19" />
             <span>平台状态</span>
           </RouterLink>
+          <RouterLink to="/settings/model">
+            <PhGearSix :size="19" />
+            <span>模型配置</span>
+          </RouterLink>
         </nav>
 
-        <div class="sidebar-note">
-          <PhChartLineUp :size="18" />
+        <RouterLink
+          class="sidebar-note model-note"
+          :class="modelConfigured ? 'is-configured' : 'is-missing'"
+          to="/settings/model"
+        >
+          <span class="model-note-dot" />
+          <PhKey :size="18" />
           <div>
-            <span>LangGraph Runtime</span>
-            <small>父图与多 Agent 协作</small>
+            <span>{{ modelStatusLabel }}</span>
+            <small>{{ modelStatusDetail }}</small>
           </div>
-        </div>
+        </RouterLink>
       </aside>
 
       <main class="app-main">

@@ -31,5 +31,11 @@ export const router = createRouter({
       component: () => import('../../pages/platform-health/PlatformHealthPage.vue'),
       meta: { title: '平台状态' },
     },
+    {
+      path: '/settings/model',
+      name: 'model-settings',
+      component: () => import('../../pages/model-settings/ModelSettingsPage.vue'),
+      meta: { title: '模型配置' },
+    },
   ],
 })

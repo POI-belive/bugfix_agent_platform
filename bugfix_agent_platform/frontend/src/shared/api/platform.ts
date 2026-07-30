@@ -38,15 +38,52 @@ const artifactSchema = z.object({
   ),
 })
 
+const modelConfigSchema = z.object({
+  provider: z.enum(['deepseek', 'openai', 'anthropic']),
+  api_key_configured: z.boolean(),
+  api_key_hint: z.string(),
+  base_url: z.string(),
+  model: z.string(),
+  anthropic_version: z.string(),
+  restart_required: z.boolean(),
+  restart_command: z.string(),
+})
+
+const modelProvidersSchema = z.object({
+  items: z.array(
+    z.object({
+      provider: z.enum(['deepseek', 'openai', 'anthropic']),
+      label: z.string(),
+      default_base_url: z.string(),
+      default_model: z.string(),
+    }),
+  ),
+})
+
 export type ProjectItem = z.infer<typeof projectSchema>
 export type PlatformHealth = z.infer<typeof healthSchema>
 export type ArtifactList = z.infer<typeof artifactSchema>
+export type ModelConfig = z.infer<typeof modelConfigSchema>
+export type ModelProviderItem = z.infer<typeof modelProvidersSchema>['items'][number]
+
+export interface ModelConfigUpdate {
+  provider: ModelConfig['provider']
+  api_key?: string
+  base_url: string
+  model: string
+  anthropic_version: string
+}
 
 const PLATFORM_PREFIX = '/api/platform/api/v1'
 
-async function requestJson<T>(path: string, schema?: z.ZodType<T>): Promise<T> {
+async function requestJson<T>(
+  path: string,
+  schema?: z.ZodType<T>,
+  init?: RequestInit,
+): Promise<T> {
   const response = await fetch(`${PLATFORM_PREFIX}${path}`, {
-    headers: { Accept: 'application/json' },
+    ...init,
+    headers: { Accept: 'application/json', ...init?.headers },
   })
   const payload: unknown = await response.json().catch(() => null)
   if (!response.ok) {
@@ -64,6 +101,14 @@ export const platformApi = {
   getWorkflowDefinition: () =>
     requestJson<WorkflowDefinition>('/workflows/bugfix/ui-definition'),
   getHealth: () => requestJson('/health', healthSchema),
+  getModelConfig: () => requestJson('/model-config', modelConfigSchema),
+  listModelProviders: () => requestJson('/model-providers', modelProvidersSchema),
+  updateModelConfig: (payload: ModelConfigUpdate) =>
+    requestJson('/model-config', modelConfigSchema, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    }),
   listArtifacts: (businessRunId: string) =>
     requestJson(`/runs/${encodeURIComponent(businessRunId)}/artifacts`, artifactSchema),
   getDiff: (businessRunId: string) =>

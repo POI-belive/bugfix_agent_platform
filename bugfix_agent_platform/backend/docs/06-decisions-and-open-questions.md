@@ -68,11 +68,23 @@ Hermes 不接管父流程和节点路由。多 Agent 协作在 LangGraph 中明�
 
 当前没有 `LANGGRAPH_CLOUD_LICENSE_KEY`。第一阶段使用 `langgraph dev + LangSmith Studio` 完成开发、图调试和验收；不把该开发服务器描述为测试服务器或生产环境的正式部署。
 
-### ADR-011：DeepSeek 为首个模型 Provider
+### ADR-011：Model Gateway 支持多模型 Provider
 
 状态：Accepted
 
-Hermes 使用 `deepseek` Provider。`DEEPSEEK_API_KEY`、可选的 `DEEPSEEK_BASE_URL` 和具体模型名由部署配置注入，不写入节点代码。具体模型需经过工具调用、结构化输出、代码修改和稳定性评测后固定。
+Hermes 固定调用内部 Model Gateway，不直接持有真实第三方模型 Key。网关从
+`backend/.runtime/model-gateway/config.json` 热读取 `provider`、`api_key`、
+`base_url`、默认模型名和供应商扩展参数，再转发到上游模型。
+
+当前支持：
+
+- `deepseek`：OpenAI Chat Completions 兼容协议。
+- `openai`：OpenAI Chat Completions 协议。
+- `anthropic`：网关把 OpenAI Chat Completions 风格请求转换为 Anthropic
+  Messages API，并把响应转换回 OpenAI 风格，降低 Hermes 和业务节点改造成本。
+
+DeepSeek 仍是首个默认 Provider，但不再是唯一可用 Provider。具体模型需经过工具
+调用、结构化输出、代码修改和稳定性评测后固定。
 
 ### ADR-012：按写权限拆分 Hermes Runtime
 
@@ -98,11 +110,13 @@ Hermes 使用 `deepseek` Provider。`DEEPSEEK_API_KEY`、可选的 `DEEPSEEK_BAS
 
 通过 `LOCAL_PROJECTS_ROOT` 配置允许读取的宿主机根目录。源项目只读访问，运行前复制到每个 Run 独立的可写 Workspace。
 
-### ADR-016：DeepSeek V4 Pro 为默认模型
+### ADR-016：按 Provider 提供可编辑默认模型
 
 状态：Accepted
 
-默认使用 `deepseek-v4-pro`，并保留 `deepseek-v4-flash` 作为成本和延迟对照模型。
+模型配置页面按 Provider 提供默认 Base URL 和默认模型名，用户可随时修改。
+当前默认值用于本地快速联调，不代表已完成生产验收。模型名、上下文长度、工具调用、
+JSON 输出和流式输出能力必须在真实 Bug 修复任务中持续评测。
 
 ### ADR-017：写入 Agent 顺序协作
 

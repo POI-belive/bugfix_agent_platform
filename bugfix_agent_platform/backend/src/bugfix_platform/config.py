@@ -45,6 +45,7 @@ class Settings(BaseSettings):
     hermes_api_key: SecretStr = SecretStr("")
     hermes_model: str = "deepseek-v4-pro"
     hermes_poll_interval_seconds: float = Field(default=2.0, ge=0.2, le=30)
+    model_gateway_base_url: str = "http://127.0.0.1:8088"
 
     sandbox_base_url: str = "http://127.0.0.1:8090"
     sandbox_api_key: SecretStr = SecretStr("change-me-local-dev")

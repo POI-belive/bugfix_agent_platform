@@ -21,7 +21,8 @@
 第一阶段技术边界：
 
 - 仅支持 Python 项目。
-- 模型 Provider 使用 DeepSeek。
+- 模型 Provider 通过内部 Model Gateway 配置，第一阶段支持 DeepSeek、OpenAI 和
+  Claude/Anthropic，DeepSeek 作为默认联调供应商。
 - 非 Fixer Agent 使用只读 Hermes，Fixer 使用独立可写 Hermes；两个权限域共享隔离的生成 Skill 卷。
 - 当前没有 Standalone Agent Server License，使用 `langgraph dev + LangSmith Studio` 进行开发、调试和验收。
 
@@ -119,7 +120,7 @@ Studio 连接由 `langgraph dev` 启动的本地开发态 Agent Server。它满�
 - Hermes 是第一实现，不得成为领域层的直接依赖。
 - 保留 Codex CLI、OpenAI-compatible HTTP 和 Fake Runtime Adapter 接口。
 - 同一工作流节点可通过配置切换 Runtime、模型和 Prompt 版本。
-- DeepSeek API Key、Base URL 和具体模型名不得写入节点代码。
+- 模型 API Key、Base URL、Provider 和具体模型名不得写入节点代码。
 - Agent 返回统一的结构化结果和错误分类。
 
 ### 5.3 可靠性

@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 from fastapi.testclient import TestClient
 
+import bugfix_platform.webapp as webapp
 from bugfix_platform.config import get_settings
 from bugfix_platform.webapp import app
 
@@ -90,3 +92,38 @@ def test_artifact_list_and_read(
     assert read_response.status_code == 200
     assert read_response.text.startswith("diff --git")
     get_settings.cache_clear()
+
+
+def test_model_config_update_masks_secret_and_writes_files(
+    monkeypatch,
+    tmp_path: Path,
+) -> None:
+    """模型配置接口只回传掩码，并写入网关热更新配置。"""
+
+    gateway_config = tmp_path / "model-gateway" / "config.json"
+    monkeypatch.setattr(webapp, "default_gateway_config_path", lambda: gateway_config)
+
+    response = TestClient(app).put(
+        "/platform/api/v1/model-config",
+        json={
+            "provider": "openai",
+            "api_key": "sk-test-123456",
+            "base_url": "https://api.openai.com",
+            "model": "gpt-5.1",
+        },
+    )
+
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["api_key_configured"] is True
+    assert payload["api_key_hint"] == "已配置，末尾 3456"
+    assert "sk-test" not in response.text
+    assert payload["restart_required"] is False
+    stored = json.loads(gateway_config.read_text(encoding="utf-8"))
+    assert stored == {
+        "provider": "openai",
+        "api_key": "sk-test-123456",
+        "base_url": "https://api.openai.com",
+        "model": "gpt-5.1",
+        "anthropic_version": "2023-06-01",
+    }

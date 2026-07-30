@@ -209,30 +209,32 @@ profile: bugfix-shared
 model_policy: default
 ```
 
-第一阶段 Provider 已确定为 DeepSeek。Hermes Profile 保存实际 Provider 和具体模型选择：
+Hermes 当前配置仍使用其内置的 `deepseek` Provider 字段，但这只是为了让 Hermes
+调用内部 OpenAI-compatible Model Gateway。真实上游供应商由模型网关配置决定：
 
 ```yaml
 model:
   provider: deepseek
-  default: ${DEEPSEEK_MODEL}
+  default: ${BUGFIX_HERMES_MODEL}
 ```
 
 Secret 和部署配置：
 
 ```text
-DEEPSEEK_API_KEY       # 必填
-DEEPSEEK_BASE_URL      # 可选，用于兼容网关或自定义端点
-DEEPSEEK_MODEL         # 待实测后固定，不写入节点
+BUGFIX_MODEL_GATEWAY_API_KEY  # Hermes 调用内部模型网关的占位密钥，不是第三方模型 Key
+BUGFIX_MODEL_GATEWAY_BASE_URL # 平台健康检查使用的内部模型网关地址
+BUGFIX_HERMES_MODEL           # Hermes API 展示用模型名；真实上游模型由模型网关覆盖
 ```
 
-Hermes 官方 Provider 配置支持 `deepseek`，并要求模型至少具备 64K 上下文。具体模型仍需要用真实 Bug、工具调用和结构化输出评测后固定；Provider 的确定不等于具体模型已经验收。
+第三方模型配置在前端“模型配置”页面填写，并写入
+`backend/.runtime/model-gateway/config.json`。模型网关每次请求前热读取配置，当前支持：
 
-截至 2026-07-23，DeepSeek 官方主模型名为：
+- `deepseek`：OpenAI Chat Completions 兼容转发。
+- `openai`：OpenAI Chat Completions 转发。
+- `anthropic`：转换为 Anthropic Messages API，再转换回 OpenAI 风格响应。
 
-- `deepseek-v4-pro`：建议作为首轮质量基线。
-- `deepseek-v4-flash`：建议作为成本和延迟对照。
-
-旧名称 `deepseek-chat` 和 `deepseek-reasoner` 将于 2026-07-24 15:59 UTC 停用，不纳入本项目配置。V4 Pro 与 V4 Flash 官方均标注支持 Tool Calls、JSON Output 和 1M 上下文，但仍需验证 Hermes 对 Thinking Mode 多轮工具调用字段的传递是否完全兼容。
+具体模型仍需要用真实 Bug、工具调用和结构化输出评测后固定；Provider 能跑通不等于
+具体模型已经通过生产验收。
 
 至少验证：
 

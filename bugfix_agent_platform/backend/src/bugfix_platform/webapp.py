@@ -14,9 +14,17 @@ import httpx
 import yaml
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.responses import PlainTextResponse
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, SecretStr
 
 from bugfix_platform.config import get_settings
+from bugfix_platform.model_gateway.config import (
+    ModelGatewayConfigStore,
+    ModelGatewayConfigUpdate,
+    ModelProvider,
+    default_base_url,
+    default_gateway_config_path,
+    default_model,
+)
 
 _RUN_ID_PATTERN = re.compile(r"^[a-fA-F0-9]{32}$")
 _ARTIFACT_ID_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$")
@@ -80,6 +88,44 @@ class ArtifactListResponse(BaseModel):
     items: list[ArtifactItem]
 
 
+class ModelConfigResponse(BaseModel):
+    """模型供应商配置状态，不回传明文密钥。"""
+
+    provider: ModelProvider = "deepseek"
+    api_key_configured: bool
+    api_key_hint: str = ""
+    base_url: str = "https://api.deepseek.com"
+    model: str = "deepseek-v4-pro"
+    anthropic_version: str = "2023-06-01"
+    restart_required: bool = False
+    restart_command: str = "./scripts/start_dependencies.sh"
+
+
+class ModelConfigUpdate(BaseModel):
+    """前端可更新的模型配置。空密钥表示保持原值。"""
+
+    provider: ModelProvider = "deepseek"
+    api_key: SecretStr | None = Field(default=None, max_length=500)
+    base_url: str = Field(default="", max_length=500)
+    model: str = Field(default="", max_length=120)
+    anthropic_version: str = Field(default="2023-06-01", max_length=40)
+
+
+class ModelProviderItem(BaseModel):
+    """前端可选择的模型供应商。"""
+
+    provider: ModelProvider
+    label: str
+    default_base_url: str
+    default_model: str
+
+
+class ModelProviderListResponse(BaseModel):
+    """模型供应商列表。"""
+
+    items: list[ModelProviderItem]
+
+
 @app.get("/platform/api/v1/projects", response_model=ProjectListResponse)
 async def list_projects() -> ProjectListResponse:
     """返回白名单根目录下的一级 Python 项目。"""
@@ -116,6 +162,12 @@ async def get_platform_health() -> HealthResponse:
             settings.agent_runtime == "hermes",
         ),
         (
+            "model-gateway",
+            "Model Gateway",
+            f"{settings.model_gateway_base_url.rstrip('/')}/health",
+            settings.agent_runtime == "hermes",
+        ),
+        (
             "sandbox-runner",
             "Sandbox Runner",
             f"{settings.sandbox_base_url.rstrip('/')}/health",
@@ -134,6 +186,48 @@ async def get_platform_health() -> HealthResponse:
         status="degraded" if degraded else "healthy",
         services=services,
     )
+
+
+@app.get("/platform/api/v1/model-config", response_model=ModelConfigResponse)
+async def get_model_config() -> ModelConfigResponse:
+    """读取模型配置状态；密钥只返回是否存在和掩码。"""
+
+    return await asyncio.to_thread(_read_model_config)
+
+
+@app.get("/platform/api/v1/model-providers", response_model=ModelProviderListResponse)
+async def list_model_providers() -> ModelProviderListResponse:
+    """返回网关当前支持的模型供应商。"""
+
+    return ModelProviderListResponse(
+        items=[
+            ModelProviderItem(
+                provider="deepseek",
+                label="DeepSeek",
+                default_base_url=default_base_url("deepseek"),
+                default_model=default_model("deepseek"),
+            ),
+            ModelProviderItem(
+                provider="openai",
+                label="OpenAI",
+                default_base_url=default_base_url("openai"),
+                default_model=default_model("openai"),
+            ),
+            ModelProviderItem(
+                provider="anthropic",
+                label="Claude / Anthropic",
+                default_base_url=default_base_url("anthropic"),
+                default_model=default_model("anthropic"),
+            ),
+        ]
+    )
+
+
+@app.put("/platform/api/v1/model-config", response_model=ModelConfigResponse)
+async def update_model_config(payload: ModelConfigUpdate) -> ModelConfigResponse:
+    """更新模型网关配置；新请求会立即读取最新配置。"""
+
+    return await asyncio.to_thread(_update_model_config, payload)
 
 
 @app.get(
@@ -223,6 +317,35 @@ def _load_ui_definition() -> tuple[dict[str, Any], str]:
     if not isinstance(payload, dict):
         raise RuntimeError("workflow_ui.yaml 顶层必须是对象")
     return payload, hashlib.sha256(raw).hexdigest()
+
+
+def _read_model_config() -> ModelConfigResponse:
+    """读取模型网关配置状态。"""
+
+    public = _model_gateway_store().public()
+    return ModelConfigResponse.model_validate(public.model_dump())
+
+
+def _update_model_config(payload: ModelConfigUpdate) -> ModelConfigResponse:
+    """写入模型网关配置。网关每次请求读取配置，保存后立即生效。"""
+
+    try:
+        _model_gateway_store().update(
+            ModelGatewayConfigUpdate(
+                provider=payload.provider,
+                api_key=payload.api_key,
+                base_url=payload.base_url,
+                model=payload.model,
+                anthropic_version=payload.anthropic_version,
+            )
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return _read_model_config()
+
+
+def _model_gateway_store() -> ModelGatewayConfigStore:
+    return ModelGatewayConfigStore(default_gateway_config_path())
 
 
 async def _probe_service(

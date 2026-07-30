@@ -1,14 +1,32 @@
 <script setup lang="ts">
-import { PhArrowClockwise, PhArrowRight, PhGitBranch, PhMagnifyingGlass, PhPlus } from '@phosphor-icons/vue'
-import { onMounted } from 'vue'
+import {
+  PhArrowClockwise,
+  PhArrowRight,
+  PhCheckCircle,
+  PhGitBranch,
+  PhKey,
+  PhMagnifyingGlass,
+  PhPlus,
+  PhWarningCircle,
+} from '@phosphor-icons/vue'
+import { computed, onMounted } from 'vue'
 
 import StatusBadge from '../../shared/components/StatusBadge.vue'
 import { formatDateTime } from '../../shared/format'
+import { useModelConfigStore } from '../../stores/model-config'
 import { useRunListStore } from '../../stores/run-list'
 
 const store = useRunListStore()
+const modelConfigStore = useModelConfigStore()
 
-onMounted(() => void store.load())
+const modelStatus = computed(() =>
+  modelConfigStore.configured ? 'configured' : 'missing',
+)
+
+onMounted(() => {
+  void store.load()
+  void modelConfigStore.load()
+})
 </script>
 
 <template>
@@ -25,6 +43,43 @@ onMounted(() => void store.load())
       >
         <PhPlus :size="17" />
         发起修复
+      </ElButton>
+    </div>
+
+    <div
+      class="model-status surface"
+      :class="`is-${modelStatus}`"
+    >
+      <span class="model-status-icon">
+        <component
+          :is="modelStatus === 'configured' ? PhCheckCircle : PhWarningCircle"
+          :size="24"
+          weight="fill"
+        />
+      </span>
+      <div class="model-status-copy">
+        <strong>{{ modelStatus === 'configured' ? '模型 API Key 已配置' : '模型 API Key 未配置' }}</strong>
+        <span v-if="modelConfigStore.error">{{ modelConfigStore.error }}</span>
+        <span v-else-if="modelConfigStore.config">
+          {{ modelConfigStore.config.provider }} / {{ modelConfigStore.config.model }}
+          <template v-if="modelConfigStore.config.api_key_hint"> · {{ modelConfigStore.config.api_key_hint }}</template>
+        </span>
+        <span v-else>{{ modelConfigStore.loading ? '正在读取模型网关配置' : '尚未读取模型网关配置' }}</span>
+      </div>
+      <ElButton
+        text
+        tag="router-link"
+        to="/settings/model"
+      >
+        <PhKey :size="17" />
+        模型配置
+      </ElButton>
+      <ElButton
+        text
+        :loading="modelConfigStore.loading"
+        @click="modelConfigStore.load"
+      >
+        <PhArrowClockwise :size="17" />
       </ElButton>
     </div>
 
@@ -170,6 +225,44 @@ onMounted(() => void store.load())
 
 .surface > .el-alert {
   margin: 12px;
+}
+
+.model-status {
+  display: grid;
+  grid-template-columns: 38px 1fr auto auto;
+  gap: 12px;
+  align-items: center;
+  margin-bottom: 16px;
+  padding: 14px 16px;
+}
+
+.model-status-icon {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border-radius: 8px;
+}
+
+.model-status.is-configured .model-status-icon {
+  background: var(--success-soft);
+  color: var(--success);
+}
+
+.model-status.is-missing .model-status-icon {
+  background: var(--warning-soft);
+  color: var(--warning);
+}
+
+.model-status-copy strong,
+.model-status-copy span {
+  display: block;
+}
+
+.model-status-copy span {
+  margin-top: 3px;
+  color: var(--text-secondary);
+  font-size: 12px;
 }
 
 .run-title {

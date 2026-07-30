@@ -57,10 +57,11 @@ else
   has_warning=1
 fi
 
-if grep -Eq '^DEEPSEEK_API_KEY=.+$' "${project_root}/deploy/compose/.env"; then
-  echo "[通过] DeepSeek API Key 已填写"
+gateway_config="${project_root}/backend/.runtime/model-gateway/config.json"
+if [[ -f "${gateway_config}" ]] && grep -Eq '"api_key"[[:space:]]*:[[:space:]]*"[^"]+"' "${gateway_config}"; then
+  echo "[通过] 模型网关 API Key 已填写"
 else
-  echo "[待配置] deploy/compose/.env 中尚未填写 DEEPSEEK_API_KEY"
+  echo "[待配置] 请在前端“模型配置”页面填写 DeepSeek API Key"
   has_warning=1
 fi
 

@@ -24,7 +24,7 @@ flowchart LR
     AgentServer["LangGraph Agent Server"]
     Workflow["BugFix Workflow"]
     Hermes["Hermes Agent API"]
-    Model["DeepSeek API"]
+    Model["模型 API<br/>DeepSeek / OpenAI / Claude"]
     Sandbox["Docker 执行沙箱"]
     Store["PostgreSQL / Redis"]
     Trace["LangSmith Tracing"]
@@ -34,7 +34,8 @@ flowchart LR
     Studio --> AgentServer
     AgentServer --> Workflow
     Workflow --> Hermes
-    Hermes --> Model
+    Hermes --> Gateway["Model Gateway"]
+    Gateway --> Model
     Workflow --> Sandbox
     AgentServer --> Store
     AgentServer --> Trace

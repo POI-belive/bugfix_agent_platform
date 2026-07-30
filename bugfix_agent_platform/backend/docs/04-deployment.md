@@ -80,7 +80,8 @@ sandbox-runner
 - 使用 `langgraph dev` + Studio 开发和演示。
 - 只读/可写两个 Hermes 权限服务、Sandbox Runner 和配套依赖使用 Docker。代码 Fixer
   与测试工程师共享可写权限域，其余 Agent 使用只读权限域。
-- DeepSeek 作为 Hermes 的模型 Provider。
+- Hermes 固定调用内部 Model Gateway；Model Gateway 可热切换 DeepSeek、OpenAI
+  或 Claude/Anthropic。
 - PostgreSQL、Redis 可以通过 Docker 验证基础设施适配器，但不宣称已形成官方正式 Agent Server 部署。
 - 不把 `langgraph dev` 当作生产部署。
 
@@ -126,13 +127,14 @@ Hermes API 仅暴露到 Compose 内部网络，不映射公网端口；调试时
 LANGSMITH_API_KEY
 LANGSMITH_PROJECT
 HERMES_API_SERVER_KEY
-DEEPSEEK_API_KEY
-DEEPSEEK_BASE_URL
-DEEPSEEK_MODEL
+BUGFIX_MODEL_GATEWAY_API_KEY
 LOCAL_PROJECTS_ROOT
 ```
 
 `LANGGRAPH_CLOUD_LICENSE_KEY` 不属于第一阶段必填项；取得 Standalone Agent Server License 后再加入正式部署 Secret。
+
+第三方模型 API Key、Base URL、Provider 和模型名不写入 Compose `.env`，通过前端
+“模型配置”页面写入 `backend/.runtime/model-gateway/config.json` 并热生效。
 
 正式服务器使用 Docker Secret 或平台 Secret，不把真实值写入镜像和 Git。
 

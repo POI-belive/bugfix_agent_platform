@@ -211,9 +211,67 @@ Bug 标题、描述、复现步骤、预期行为和实际行为都是可选线�
 4. `onRunCreated` 保存 Run ID。
 5. `onDisconnect` 设置为 `continue`，避免浏览器临时断线取消真实任务。
 
-## 5. Interrupt 契约
+## 5. 模型配置
 
-### 5.1 信息补充
+`GET /platform/api/v1/model-config`
+
+返回当前模型配置状态，不返回明文 API Key：
+
+```ts
+interface ModelConfig {
+  provider: 'deepseek' | 'openai' | 'anthropic'
+  api_key_configured: boolean
+  api_key_hint: string
+  base_url: string
+  model: string
+  anthropic_version: string
+  restart_required: boolean
+  restart_command: string
+}
+```
+
+当前模型网关模式下 `restart_required=false`。字段保留是为了兼容未来调整容器级
+配置等仍需重启的场景。
+
+`GET /platform/api/v1/model-providers`
+
+返回前端可选择的模型供应商和默认值：
+
+```ts
+interface ModelProviderItem {
+  provider: 'deepseek' | 'openai' | 'anthropic'
+  label: string
+  default_base_url: string
+  default_model: string
+}
+```
+
+`PUT /platform/api/v1/model-config`
+
+```ts
+interface ModelConfigUpdate {
+  provider: 'deepseek' | 'openai' | 'anthropic'
+  api_key?: string
+  base_url: string
+  model: string
+  anthropic_version: string
+}
+```
+
+空的 `api_key` 表示同供应商下保持原 Key；切换供应商但不传新 Key 时，后端会清空
+旧 Key，避免把 OpenAI Key 误用于 Anthropic 等其他供应商。后端会写入
+`backend/.runtime/model-gateway/config.json`。Model Gateway 每次转发模型请求前
+重新读取该配置，因此 API Key、Base URL 和模型名变更会对后续请求热生效。
+
+Provider 行为：
+
+- `deepseek`、`openai`：按 OpenAI Chat Completions 兼容协议转发。
+- `anthropic`：前端和 Hermes 仍使用 OpenAI Chat Completions 风格请求，Model
+  Gateway 转换为 Anthropic Messages API，并把响应转换回 OpenAI 风格。
+
+## 6. Interrupt 契约
+
+### 6.1 信息补充
 
 后端现有 `kind = bug_information_required`。
 
@@ -226,7 +284,7 @@ interface BugInformationResponse {
 }
 ```
 
-### 5.2 Patch 审批
+### 6.2 Patch 审批
 
 后端现有：
 
@@ -254,7 +312,7 @@ interface PatchApprovalResponse {
 
 这段协议只存在于 API Adapter 内。UI 只展示“批准”和“拒绝并返工”。
 
-### 5.3 防止审批过期
+### 6.3 防止审批过期
 
 提交请求必须绑定：
 
@@ -264,7 +322,7 @@ interface PatchApprovalResponse {
 
 后端或 SDK 返回冲突时，前端重新读取 Thread State，并提示该审批已被处理或已变化。
 
-## 6. 标准平台错误
+## 7. 标准平台错误
 
 ```ts
 interface ApiError {

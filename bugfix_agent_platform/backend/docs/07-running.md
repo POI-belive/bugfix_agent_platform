@@ -9,7 +9,7 @@
 - Python 3.11 至 3.14。
 - Docker 与 Docker Compose。
 - LangSmith API Key。
-- 真实 Agent 模式需要 DeepSeek API Key。
+- 真实 Agent 模式需要 DeepSeek、OpenAI 或 Claude/Anthropic API Key。
 
 第一阶段没有 Standalone Agent Server License，使用 `langgraph dev + Studio`。该方式适合开发和验收，不视为生产部署。
 
@@ -125,15 +125,21 @@ cp .env.example .env
 
 ```text
 BUGFIX_HERMES_API_KEY=<至少 8 个字符的内部密钥>
-DEEPSEEK_API_KEY=<DeepSeek Key>
+BUGFIX_MODEL_GATEWAY_API_KEY=bugfix-model-gateway-internal
 BUGFIX_SANDBOX_API_KEY=<至少 8 个字符的内部密钥>
 BUGFIX_HOST_WORKSPACE_ROOT=<backend/.runtime/workspaces 的绝对路径>
 HERMES_UID=<执行 id -u 得到的值>
 HERMES_GID=<执行 id -g 得到的值>
 ```
 
+模型供应商、API Key、Base URL 和默认模型在前端“模型配置”页面填写。保存后写入
+`backend/.runtime/model-gateway/config.json`，模型网关每次请求都会读取最新配置，
+因此 Key、模型名和供应商变更无需重启 Hermes。DeepSeek/OpenAI 走 OpenAI
+兼容转发；Claude/Anthropic 由模型网关在 OpenAI Chat Completions 风格请求和
+Anthropic Messages API 之间做协议转换。
+
 从项目根目录运行脚本，先构建无网络测试镜像，再启动只读 Hermes、
-Fixer Hermes 与 Sandbox Runner：
+Fixer Hermes、Model Gateway 与 Sandbox Runner：
 
 ```bash
 ./scripts/start_dependencies.sh
@@ -163,6 +169,7 @@ BUGFIX_HERMES_BASE_URL=http://127.0.0.1:8642
 BUGFIX_HERMES_FIXER_BASE_URL=http://127.0.0.1:8643
 BUGFIX_HERMES_API_KEY=<与 Compose 相同>
 BUGFIX_HERMES_MODEL=bugfix-shared
+BUGFIX_MODEL_GATEWAY_BASE_URL=http://127.0.0.1:8088
 BUGFIX_SANDBOX_BASE_URL=http://127.0.0.1:8090
 BUGFIX_SANDBOX_API_KEY=<与 Compose 相同>
 ```

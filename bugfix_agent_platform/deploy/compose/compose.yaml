@@ -25,6 +25,31 @@ services:
     volumes:
       - hermes-generated-skills:/opt/data/skills
 
+  model-gateway:
+    build:
+      context: ../..
+      dockerfile: deploy/docker/model-gateway.Dockerfile
+    restart: unless-stopped
+    environment:
+      BUGFIX_MODEL_GATEWAY_CONFIG: /app/backend/.runtime/model-gateway/config.json
+    ports:
+      - "127.0.0.1:8088:8088"
+    volumes:
+      - ../../backend/.runtime/model-gateway:/app/backend/.runtime/model-gateway:rw
+    networks:
+      - agent-net
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8088/health')",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
   hermes-readonly:
     image: ${HERMES_IMAGE:-nousresearch/hermes-agent:latest}
     command: ["gateway", "run"]
@@ -34,8 +59,9 @@ services:
       API_SERVER_HOST: "0.0.0.0"
       API_SERVER_KEY: ${BUGFIX_HERMES_API_KEY:?请配置 BUGFIX_HERMES_API_KEY}
       API_SERVER_MODEL_NAME: bugfix-readonly
-      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:?请配置 DEEPSEEK_API_KEY}
-      DEEPSEEK_BASE_URL: ${DEEPSEEK_BASE_URL:-https://api.deepseek.com}
+      # Hermes 镜像通过 DEEPSEEK_* 字段接入 OpenAI-compatible 端点；这里指向内部模型网关。
+      DEEPSEEK_API_KEY: ${BUGFIX_MODEL_GATEWAY_API_KEY:-bugfix-model-gateway-internal}
+      DEEPSEEK_BASE_URL: http://model-gateway:8088
       HERMES_SKIP_CONFIG_MIGRATION: "1"
       HERMES_UID: ${HERMES_UID:-1000}
       HERMES_GID: ${HERMES_GID:-1000}
@@ -52,6 +78,8 @@ services:
     depends_on:
       hermes-skill-init:
         condition: service_completed_successfully
+      model-gateway:
+        condition: service_healthy
     healthcheck:
       test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8642/health"]
       interval: 10s
@@ -67,8 +95,9 @@ services:
       API_SERVER_HOST: "0.0.0.0"
       API_SERVER_KEY: ${BUGFIX_HERMES_API_KEY:?请配置 BUGFIX_HERMES_API_KEY}
       API_SERVER_MODEL_NAME: bugfix-fixer
-      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:?请配置 DEEPSEEK_API_KEY}
-      DEEPSEEK_BASE_URL: ${DEEPSEEK_BASE_URL:-https://api.deepseek.com}
+      # Hermes 镜像通过 DEEPSEEK_* 字段接入 OpenAI-compatible 端点；这里指向内部模型网关。
+      DEEPSEEK_API_KEY: ${BUGFIX_MODEL_GATEWAY_API_KEY:-bugfix-model-gateway-internal}
+      DEEPSEEK_BASE_URL: http://model-gateway:8088
       HERMES_SKIP_CONFIG_MIGRATION: "1"
       HERMES_UID: ${HERMES_UID:-1000}
       HERMES_GID: ${HERMES_GID:-1000}
@@ -87,6 +116,8 @@ services:
     depends_on:
       hermes-skill-init:
         condition: service_completed_successfully
+      model-gateway:
+        condition: service_healthy
     healthcheck:
       test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8642/health"]
       interval: 10s
