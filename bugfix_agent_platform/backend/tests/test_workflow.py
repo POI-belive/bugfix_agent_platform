@@ -14,9 +14,10 @@ from langgraph.types import Command
 from bugfix_platform.application.errors import RetryExhaustedError
 from bugfix_platform.application.ports.agent_runtime import AgentRequest
 from bugfix_platform.bootstrap import set_container
+from bugfix_platform.domain.models import AgentResult, AgentStatus, WorkspaceRef
 from bugfix_platform.domain.models import TestReport as DomainTestReport
-from bugfix_platform.domain.models import WorkspaceRef
 from bugfix_platform.workflows.bugfix.graph import build_graph
+from bugfix_platform.workflows.bugfix.nodes.agents import _agent_failure_message
 
 
 def workflow_input() -> dict[str, Any]:
@@ -28,6 +29,32 @@ def workflow_input() -> dict[str, Any]:
         "bug_description": "safe_divide(10, 0) 应抛出 ValueError，当前返回 0。",
         "test_command": ["python", "-m", "pytest", "-q"],
     }
+
+
+def test_agent_failure_message_keeps_hermes_diagnostics() -> None:
+    """Agent 失败进入 LangGraph Error 时，也要保留远端 Run 排障线索。"""
+
+    message = _agent_failure_message(
+        "triage",
+        AgentResult(
+            status=AgentStatus.FAILED,
+            runtime="hermes",
+            provider="deepseek",
+            model="deepseek-v4-pro",
+            remote_run_id="remote-triage-1",
+            raw_output='{"error":{"type":"upstream_model_error"}}',
+            error_code="hermes_failed",
+            error_message="HTTP 500: Internal Server Error",
+            attempts=2,
+        ),
+    )
+
+    assert "Agent triage 执行失败" in message
+    assert "remote_run_id=remote-triage-1" in message
+    assert "provider=deepseek" in message
+    assert "model=deepseek-v4-pro" in message
+    assert "attempts=2" in message
+    assert "upstream_model_error" in message
 
 
 @pytest.mark.asyncio

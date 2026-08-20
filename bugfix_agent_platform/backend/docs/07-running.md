@@ -187,6 +187,7 @@ intake
 → aggregate_investigation
 → repair
 → validation
+→ observe_skills
 → human_approval
 → deliver
 ```
@@ -279,7 +280,15 @@ docker compose -f deploy/compose/compose.yaml config
 ## 8. Skill 隔离
 
 - 项目 Skill：`backend/skills/project/`，挂载到 `/opt/bugfix/skills/project:ro`。
-- Hermes 生成 Skill：Hermes 数据卷内的 `/opt/data/skills/`，可自主创建和修改。
+- Hermes 写入域生成 Skill：`backend/.runtime/hermes-generated-skills/`，挂载到
+  fixer/test_engineer 所在 Hermes 服务的 `/opt/data/skills/`，可自主创建和修改。
+- Hermes 只读域 Skill：`backend/.runtime/hermes-readonly-skills/`，默认保持空目录，
+  避免 triage/supervisor/investigator/reviewer 加载大量无关生成 Skill。
+- 如果该目录出现官方 bundled skills，启动脚本会移动到
+  `backend/.runtime/hermes-readonly-skills-backups/`。只读域节点依赖平台注入的
+  workspace snapshot，而不是 Hermes Skill 或自主工具探索。
 - `skills.write_approval=false`，不要求人工批准生成 Skill。
 
-共享 Profile 会让不同角色共享生成 Skill。Trace 会保留 `agent_id`、Prompt 和运行信息；若发现跨角色污染，再拆成多个 Profile。
+Trace 会保留 `agent_id`、Prompt 和运行信息；若后续确需让某个只读 Agent 使用
+generated skill，应先做按角色白名单或检索式注入，不能再把完整生成目录直接挂入
+readonly 服务。

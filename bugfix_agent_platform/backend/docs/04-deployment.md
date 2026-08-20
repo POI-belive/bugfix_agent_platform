@@ -38,6 +38,31 @@
 
 普通 LangSmith 账号不自动包含 Standalone Server License。当前已确认尚未取得该 License。
 
+### PostgreSQL 的 Docker 部署可行性
+
+PostgreSQL 非常适合 Docker / Docker Compose 部署。后续若进入正式服务化阶段，可使用官方
+`postgres` 镜像、独立数据卷和健康检查完成部署：
+
+```yaml
+postgres:
+  image: postgres:16
+  environment:
+    POSTGRES_DB: bugfix_agent_platform
+    POSTGRES_USER: bugfix
+    POSTGRES_PASSWORD: ${BUGFIX_POSTGRES_PASSWORD:?请配置数据库密码}
+  volumes:
+    - postgres-data:/var/lib/postgresql/data
+  healthcheck:
+    test: ["CMD-SHELL", "pg_isready -U bugfix -d bugfix_agent_platform"]
+    interval: 10s
+    timeout: 5s
+    retries: 12
+```
+
+当前阶段暂不把 PostgreSQL 加入默认 Compose，因为测试版仍使用 `langgraph dev`、
+本地文件和 LangSmith Trace 验证核心工作流。数据库会在需要长期保存 Run、Checkpoint、
+Skill 事件、审计日志或正式 Agent Server 部署时接入。
+
 ## 3. 部署路径
 
 ### 路径 A：获得 Agent Server License
@@ -83,6 +108,8 @@ sandbox-runner
 - Hermes 固定调用内部 Model Gateway；Model Gateway 可热切换 DeepSeek、OpenAI
   或 Claude/Anthropic。
 - PostgreSQL、Redis 可以通过 Docker 验证基础设施适配器，但不宣称已形成官方正式 Agent Server 部署。
+- 现阶段不启用业务数据库；后续需要持久化 Run、Checkpoint、Artifact 索引和 Skill
+  事件时，优先使用 PostgreSQL。
 - 不把 `langgraph dev` 当作生产部署。
 
 若必须在无 License 条件下部署正式服务，需要评估自建 FastAPI + OSS LangGraph Checkpointer/Store 的方案；该方案无法直接获得完整 Agent Server 能力，并可能影响 Studio 集成，不作为默认选择。
@@ -96,13 +123,13 @@ artifact-data
 workspace-data
 hermes-readonly-data
 hermes-fixer-data
-hermes-generated-skills
 ```
 
 Bind Mount：
 
 ```text
 ./backend/skills/project -> /opt/bugfix/skills/project:ro
+./backend/.runtime/hermes-generated-skills -> /opt/data/skills:rw
 用户选定源目录 -> Workspace Manager 只读访问
 ```
 
@@ -180,7 +207,7 @@ Compose 使用健康状态控制启动顺序。
 ## 10. 备份和清理
 
 - PostgreSQL 定期备份。
-- Hermes 生成 Skill Volume 单独备份。
+- `backend/.runtime/hermes-generated-skills` 单独备份。
 - Workspace 和 Artifact 按 TTL 清理。
 - 失败 Run 默认保留更长时间用于诊断。
 - 删除 Run 时明确区分 Trace、Checkpoint、Artifact 和 Workspace。

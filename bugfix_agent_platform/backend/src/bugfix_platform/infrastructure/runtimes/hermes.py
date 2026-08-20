@@ -100,15 +100,41 @@ class HermesHttpRuntime:
                     request,
                     on_progress,
                 )
-        except (TimeoutError, asyncio.CancelledError):
+        except TimeoutError as exc:
+            event_diagnostics = await self._fetch_run_events(remote_run_id)
+            await self._stop(remote_run_id)
+            message = self._join_diagnostics(
+                f"Hermes Run 超过 {request.timeout_seconds:g} 秒仍未完成",
+                f"remote_run_id={remote_run_id}",
+                f"model={self._model}",
+                event_diagnostics,
+            )
+            raise RetryableExternalServiceError(
+                "HERMES_RUN_TIMEOUT",
+                message,
+                service="hermes",
+            ) from exc
+        except asyncio.CancelledError:
             await self._stop(remote_run_id)
             raise
 
         status = str(terminal.get("status"))
         if status != "completed":
-            error_message = str(
-                terminal.get("error", f"Hermes Run 状态为 {status}")
+            event_diagnostics = await self._fetch_run_events(remote_run_id)
+            error_message = self._join_diagnostics(
+                self._terminal_error_message(terminal, status),
+                event_diagnostics,
             )
+            if event_diagnostics:
+                await self._emit(
+                    on_progress,
+                    {
+                        "event": "hermes_failure_diagnostics",
+                        "agent_id": request.metadata["agent_id"],
+                        "remote_run_id": remote_run_id,
+                        "diagnostics": event_diagnostics,
+                    },
+                )
             if status == "failed" and self._is_transient_message(error_message):
                 raise RetryableExternalServiceError(
                     "HERMES_TRANSIENT_RUN_FAILURE",
@@ -250,18 +276,150 @@ class HermesHttpRuntime:
             )
         return response
 
+    async def _fetch_run_events(self, remote_run_id: str) -> str:
+        """失败后补查 Hermes 事件流，尽量拿到工具或模型网关真实错误。
+
+        `/v1/runs/{id}` 有时只返回顶层 `HTTP 500`，更具体的模型错误可能
+        出现在 events endpoint。该补查只用于诊断，失败时不能覆盖原始 Run
+        失败原因。
+        """
+
+        try:
+            response = await self._client.get(f"/v1/runs/{remote_run_id}/events")
+        except httpx.HTTPError:
+            return ""
+        if response.is_error:
+            return ""
+        body = response.text.strip()
+        if not body:
+            return ""
+        content_type = response.headers.get("content-type", "").lower()
+        if "application/json" in content_type:
+            try:
+                return self._format_events_payload(response.json())
+            except json.JSONDecodeError:
+                return body[-4000:]
+        return self._format_events_text(body)
+
     @staticmethod
     def _response_error(response: httpx.Response) -> str:
-        """限制上游错误正文长度，避免污染 Trace。"""
+        """提取 Hermes HTTP 错误正文，并限制长度避免污染 Trace。"""
 
         body = response.text.strip()
-        return body[-2000:] if body else response.reason_phrase
+        if not body:
+            return response.reason_phrase
+        try:
+            payload = response.json()
+        except json.JSONDecodeError:
+            return body[-4000:]
+        formatted = HermesHttpRuntime._format_diagnostic_value(payload)
+        return formatted[-4000:] if formatted else response.reason_phrase
+
+    @staticmethod
+    def _terminal_error_message(terminal: dict[str, Any], status: str) -> str:
+        """从 Hermes 终态 Run 中提取尽可能完整的失败诊断。
+
+        Hermes 不同版本返回的失败字段不完全一致，有时只把错误放在
+        `output`、`detail` 或嵌套的 `raw_response` 中。这里统一收集这些
+        字段，便于 LangGraph 日志直接看到模型网关或上游模型的真实原因。
+        """
+
+        parts: list[str] = []
+        for key in (
+            "error",
+            "message",
+            "detail",
+            "output",
+            "raw_response",
+            "response",
+            "last_error",
+            "exception",
+        ):
+            if key not in terminal:
+                continue
+            formatted = HermesHttpRuntime._format_diagnostic_value(terminal[key])
+            if formatted and formatted not in parts:
+                parts.append(formatted)
+        if not parts:
+            parts.append(f"Hermes Run 状态为 {status}")
+        return "；".join(parts)[-4000:]
+
+    @staticmethod
+    def _join_diagnostics(*items: str) -> str:
+        """拼接去重后的诊断片段。"""
+
+        parts: list[str] = []
+        for item in items:
+            stripped = item.strip()
+            if stripped and stripped not in parts:
+                parts.append(stripped)
+        return "；".join(parts)[-6000:]
+
+    @classmethod
+    def _format_events_payload(cls, payload: Any) -> str:
+        """从 Hermes events JSON 中提取最后若干条有价值事件。"""
+
+        if isinstance(payload, dict):
+            for key in ("events", "data", "items"):
+                value = payload.get(key)
+                if isinstance(value, list):
+                    return cls._format_events_payload(value)
+            return cls._format_diagnostic_value(payload)[-4000:]
+        if isinstance(payload, list):
+            tail = payload[-8:]
+            formatted = [
+                cls._format_diagnostic_value(item)
+                for item in tail
+                if item is not None
+            ]
+            return "Hermes events=" + " | ".join(formatted)[-4000:]
+        return cls._format_diagnostic_value(payload)[-4000:]
+
+    @staticmethod
+    def _format_events_text(body: str) -> str:
+        """兼容 SSE 或纯文本 events 响应。"""
+
+        lines = [line.strip() for line in body.splitlines() if line.strip()]
+        return ("Hermes events=" + " | ".join(lines[-20:]))[-4000:]
+
+    @staticmethod
+    def _format_diagnostic_value(value: Any) -> str:
+        """把诊断字段转成可读文本，保留 JSON 结构但不展开过长内容。"""
+
+        if value is None:
+            return ""
+        if isinstance(value, str):
+            return value.strip()
+        try:
+            return json.dumps(value, ensure_ascii=False, default=str)
+        except TypeError:
+            return str(value)
 
     @staticmethod
     def _is_transient_message(message: str) -> bool:
         """识别 Hermes 已进入终态但明显来自上游暂时故障的错误。"""
 
         lowered = message.lower()
+        if any(
+            marker in lowered
+            for marker in (
+                "insufficient balancer",
+                "insufficient balance",
+                "payment required",
+                "billing",
+                "quota exceeded",
+                "invalid api key",
+                "incorrect api key",
+                "authentication",
+                "unauthorized",
+                "forbidden",
+                "permission denied",
+                "upstream_status_code\": 401",
+                "upstream_status_code\": 402",
+                "upstream_status_code\": 403",
+            )
+        ):
+            return False
         return any(
             marker in lowered
             for marker in (

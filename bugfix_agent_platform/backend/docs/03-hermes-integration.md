@@ -113,7 +113,9 @@ bugfix-reviewer
 
 ```text
 /opt/bugfix/skills/project/                # 镜像内或只读挂载
-/var/lib/hermes/<profile>/skills/          # Hermes 自生成，可写卷
+/opt/data/skills/                          # Hermes 自生成，可写目录
+backend/.runtime/hermes-generated-skills/  # 宿主机观测目录，bind mount 到 /opt/data/skills
+backend/.runtime/hermes-readonly-skills/   # 只读 Hermes 权限域使用的空 Skill 目录
 ```
 
 Hermes 配置：
@@ -128,7 +130,16 @@ skills:
 ### 4.2 权限
 
 - 项目 Skill 使用只读 Volume Mount。
-- Hermes Profile 的本地 Skill 目录使用独立 Named Volume。
+- Hermes Profile 的本地 Skill 目录使用独立宿主机 bind mount。早期设计使用 Named Volume；
+  为了让平台后端可以扫描、Hash 和展示 generated skills，写入域当前使用
+  `backend/.runtime/hermes-generated-skills`。
+- 只读 Hermes 权限域承载 triage/supervisor/investigator/reviewer，这些 Agent 的
+  `generated_skills=false`，因此挂载 `backend/.runtime/hermes-readonly-skills`
+  空目录，避免大量生成 Skill 污染轻量节点上下文并导致超时。
+- Hermes 镜像可能在空 `/opt/data/skills` 下自动 seed 官方 bundled skills。若只读域
+  被 seed 出大量通用 Skill，triage/investigation 会显著变慢甚至超时。当前设计要求
+  只读域 Agent 不读取 Skill、不调用文件/测试工具；`start_dependencies.sh` 会在启动前
+  把只读域中非预期 Skill 移动到备份目录。
 - Hermes 可以创建、修改和删除本地生成 Skill。
 - 操作系统权限阻止 Hermes 修改项目 Skill。
 - 项目 Skill 随应用镜像版本发布和回滚。
@@ -152,6 +163,27 @@ Hermes 对同名 Skill 采用本地目录优先。即使目录隔离，生成 Sk
 - 同名遮蔽告警。
 
 告警只做可观测性，不阻止 Hermes 自主学习。
+
+### 4.4 第一版观测实现
+
+当前已实现 `SkillObserver`：
+
+- `intake` 节点记录运行前快照：
+  - 项目 Skill 文件列表、大小、SHA-256。
+  - Hermes 生成 Skill 文件列表、大小、SHA-256。
+- 验证通过后、人工审批前执行 `observe_skills` 节点，记录运行后快照和差异：
+  - generated skill 新增、修改、删除。
+  - project skill 是否发生非预期变化。
+  - project/generated 同名冲突。
+  - 告警和事件列表。
+- 观测结果写入 LangGraph State 的 `skill_observation`，并在最终 `summary.json` 中保存。
+- Vue 运行详情页提供“Skill 学习”标签页，展示摘要、generated skill diff、冲突和观测目录。
+
+限制：
+
+- 第一版只能证明文件层面的新增/修改/隔离是否有效。
+- “Hermes 是否在下一轮真正复用了某个 Skill”需要后续结合 Hermes 事件、工具调用、
+  Prompt 上下文或 generated skill 命中日志继续增强。
 
 ## 5. Workspace 与沙箱
 

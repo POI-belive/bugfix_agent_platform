@@ -6,9 +6,15 @@ prompt:
   system: prompts/triage/system.md
   task: prompts/triage/task.md
 output_schema: schemas/triage-result.json
-timeout_seconds: 180
+timeout_seconds: 60
+retry:
+  max_attempts: 1
+  initial_delay_seconds: 1
+  max_delay_seconds: 3
+  multiplier: 2
+  jitter_ratio: 0
 tools:
   - read_file
   - search_files
-project_skills: true
+project_skills: false
 generated_skills: false

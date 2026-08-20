@@ -94,6 +94,8 @@
 
 ### M4：Skill 隔离与学习
 
+当前状态：第一版观测能力已完成，后续继续增强 Hermes Skill 复用证据。
+
 交付：
 
 - 项目 Skill 只读目录。
@@ -102,12 +104,23 @@
 - Skill 事件和 Hash 记录。
 - Skill 冲突告警。
 - Profile/Skill 备份说明。
+- 前端运行详情展示 Skill 学习摘要。
 
 退出条件：
 
 - Hermes 可以自主生成 Skill。
 - 项目 Skill 文件在所有测试中保持不变。
 - 重启服务后生成 Skill 仍存在。
+- 运行详情能看到 generated skill 新增、修改、删除和冲突告警。
+
+说明：
+
+- M4 不依赖业务数据库，Skill 事件和 Hash 记录第一阶段可先落本地 Artifact/Run 输出，
+  保证效果可见和可测试。
+- 后续需要跨 Run 长期查询、审计和报表时，再接入持久化数据库。数据库优先选择
+  PostgreSQL；现阶段不接入 MySQL/PostgreSQL，避免阻塞 Skill 效果验证。
+- 第一版观测是文件层面的确定性证据；下一步需要从 Hermes 事件、Prompt 上下文或工具
+  调用记录中补充“本轮实际复用了哪个 Skill”的证据。
 
 ### M5：Workspace 与 Docker Sandbox
 
@@ -134,6 +147,8 @@
 
 ### M6：真实 Bug 样例
 
+当前状态：第一版已完成。
+
 交付：
 
 - 至少三个 Python 样例项目/场景。
@@ -148,6 +163,15 @@
 
 - 满足需求文档第一阶段验收标准。
 - 输出测试总结。
+
+说明：
+
+- 当前已有 `division_bug`、`slug_normalizer`、`price_cart` 和
+  `ambiguous_stats_bug` 四个样例项目。
+- `backend/tests/test_m6_samples.py` 覆盖 Happy Path、测试失败返工、信息补充、
+  Reviewer 拒绝返工和人工批准后的产物生成。
+- M6 自动化验收默认使用 Fake Runtime，避免受模型网络和 Key 影响；真实 Hermes 验证可
+  复用同一批样例输入。
 
 ### M7：GitLab 接口预留
 
@@ -206,7 +230,7 @@
 
 - Hermes Stub/真实测试环境。
 - Docker Sandbox。
-- PostgreSQL Checkpoint。
+- PostgreSQL Checkpoint（后续正式持久化阶段启用；当前不阻塞 M4/M6 验证）。
 - Interrupt 恢复。
 - LangSmith Trace 标签。
 

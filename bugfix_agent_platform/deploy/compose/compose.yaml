@@ -23,7 +23,7 @@ services:
         chown -R ${HERMES_UID:-1000}:${HERMES_GID:-1000} /opt/data/skills
     restart: "no"
     volumes:
-      - hermes-generated-skills:/opt/data/skills
+      - ../../backend/.runtime/hermes-generated-skills:/opt/data/skills
 
   model-gateway:
     build:
@@ -69,9 +69,11 @@ services:
       - "127.0.0.1:8642:8642"
     volumes:
       - hermes-readonly-data:/opt/data
-      - hermes-generated-skills:/opt/data/skills
-      - ../hermes/config.yaml:/opt/data/config.yaml:ro
-      - ../../backend/skills/project:/opt/bugfix/skills/project:ro
+      # 只读域承载 triage/supervisor/investigator/reviewer。
+      # 这些 Agent 的 generated_skills=false；挂载空目录可避免 Hermes 启动时加载
+      # 大量自主生成 Skill，导致轻量分诊节点反复规划并超时。
+      - ../../backend/.runtime/hermes-readonly-skills:/opt/data/skills:ro
+      - ../hermes/readonly-config.yaml:/opt/data/config.yaml:ro
       - ../../backend/.runtime/workspaces:/workspace-data:ro
     networks:
       - agent-net
@@ -107,7 +109,7 @@ services:
       - "127.0.0.1:8643:8642"
     volumes:
       - hermes-fixer-data:/opt/data
-      - hermes-generated-skills:/opt/data/skills
+      - ../../backend/.runtime/hermes-generated-skills:/opt/data/skills
       - ../hermes/config.yaml:/opt/data/config.yaml:ro
       - ../../backend/skills/project:/opt/bugfix/skills/project:ro
       - ../../backend/.runtime/workspaces:/workspace-data:rw
@@ -170,7 +172,6 @@ services:
 volumes:
   hermes-readonly-data:
   hermes-fixer-data:
-  hermes-generated-skills:
 
 networks:
   agent-net:

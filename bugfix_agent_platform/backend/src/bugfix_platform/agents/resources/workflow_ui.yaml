@@ -174,6 +174,13 @@ nodes:
     description: 综合真实变更、测试、审查和安全策略
     input_keys: [repair, test_report, review_results, platform_errors]
     output_keys: [quality_gate_report, validation_passed, validation_outcome, validation_feedback]
+  observe_skills:
+    label: Skill 观测
+    kind: platform
+    role: 平台节点
+    description: 对比运行前后 Hermes 生成 Skill，记录学习产物、冲突和隔离告警
+    input_keys: [skill_observation]
+    output_keys: [skill_observation, diagnostics]
   human_approval:
     label: 人工审批
     kind: human
@@ -210,7 +217,8 @@ edges:
   - {id: parent-investigation-aggregate, source: investigation, target: aggregate_investigation}
   - {id: parent-aggregate-repair, source: aggregate_investigation, target: repair}
   - {id: parent-repair-validation, source: repair, target: validation}
-  - {id: parent-validation-approval, source: validation, target: human_approval, label: 门禁通过, kind: conditional}
+  - {id: parent-validation-skills, source: validation, target: observe_skills, label: 门禁通过, kind: conditional}
+  - {id: parent-skills-approval, source: observe_skills, target: human_approval}
   - {id: parent-validation-repair, source: validation, target: repair, label: 需要返工, kind: loop}
   - {id: parent-validation-fail, source: validation, target: fail_run, label: 轮次耗尽, kind: failure}
   - {id: parent-validation-platform, source: validation, target: platform_failure, label: 平台错误, kind: failure}

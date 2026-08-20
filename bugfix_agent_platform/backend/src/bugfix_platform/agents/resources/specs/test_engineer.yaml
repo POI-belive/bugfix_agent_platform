@@ -6,7 +6,13 @@ prompt:
   system: prompts/test_engineer/system.md
   task: prompts/test_engineer/task.md
 output_schema: schemas/fixer-result.json
-timeout_seconds: 600
+timeout_seconds: 300
+retry:
+  max_attempts: 1
+  initial_delay_seconds: 1
+  max_delay_seconds: 3
+  multiplier: 2
+  jitter_ratio: 0
 tools:
   - read_file
   - search_files

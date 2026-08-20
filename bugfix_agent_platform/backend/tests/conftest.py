@@ -9,6 +9,7 @@ import pytest
 
 from bugfix_platform.agents.catalog import AgentCatalog
 from bugfix_platform.application.services.agent_service import AgentService
+from bugfix_platform.application.services.skill_observer import SkillObserver
 from bugfix_platform.bootstrap import ServiceContainer, set_container
 from bugfix_platform.config import get_settings
 from bugfix_platform.infrastructure.artifacts.local import LocalArtifactStore
@@ -49,6 +50,10 @@ def install_container(tmp_path: Path, sample_root: Path):
             repository=repository,
             test_runner=FakeTestRunner(test_outcomes),
             artifacts=LocalArtifactStore(tmp_path / "artifacts"),
+            skill_observer=SkillObserver(
+                project_root=Path(__file__).resolve().parents[1] / "skills" / "project",
+                generated_root=tmp_path / "hermes-generated-skills",
+            ),
         )
         set_container(container)
         return container
@@ -64,4 +69,3 @@ def reset_container() -> Iterator[None]:
     set_container(None)
     yield
     set_container(None)
-

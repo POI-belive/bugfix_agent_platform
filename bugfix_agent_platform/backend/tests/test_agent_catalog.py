@@ -17,6 +17,12 @@ def test_all_agent_resources_load_and_render() -> None:
             "actual_behavior": None,
         },
         "workspace": {"agent_path": "/workspace-data/run/project"},
+        "workspace_snapshot": {
+            "root": "/workspace-data/run/project",
+            "files": [],
+            "file_count": 0,
+            "truncated": False,
+        },
         "triage": {},
         "investigation_task": {"id": "task", "focus": "代码", "question": "原因"},
         "investigation_results": [],

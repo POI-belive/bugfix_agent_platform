@@ -39,14 +39,14 @@ def dispatch_investigations(state: InvestigationState) -> list[Send]:
 
 def route_after_validation(
     state: BugFixState,
-) -> Literal["human_approval", "repair", "fail_run", "platform_failure"]:
+) -> Literal["observe_skills", "repair", "fail_run", "platform_failure"]:
     """按验证失败类型路由，平台异常不得消耗代码修复轮次。"""
 
     outcome = state.get("validation_outcome")
     if outcome == "platform_error":
         return "platform_failure"
     if outcome == "passed" or state["validation_passed"]:
-        return "human_approval"
+        return "observe_skills"
     if state["iteration"] >= get_settings().max_repair_iterations:
         return "fail_run"
     return "repair"

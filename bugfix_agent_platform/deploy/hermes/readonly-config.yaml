@@ -1,0 +1,12 @@
+model:
+  provider: deepseek
+  default: deepseek-v4-pro
+
+skills:
+  # 只读域承载 triage/supervisor/investigator/reviewer 等轻量 Agent。
+  # 这些节点通过平台注入的结构化上下文工作，不读取项目 Skill，也不维护 Hermes Skill。
+  write_approval: false
+  external_dirs: []
+
+terminal:
+  backend: local

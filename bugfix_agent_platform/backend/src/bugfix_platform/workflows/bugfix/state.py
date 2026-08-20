@@ -71,6 +71,7 @@ class BugFixState(TypedDict, total=False):
     bug: dict[str, Any]
     workspace: dict[str, Any]
     risk_override: bool
+    skill_observation: dict[str, Any]
 
     # Agent 阶段产物
     triage: dict[str, Any]

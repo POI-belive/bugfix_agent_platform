@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import Mapping
+from pathlib import Path
 from typing import Any
 
 from bugfix_platform.bootstrap import get_container
@@ -35,6 +36,8 @@ async def triage_agent(state: TriageState) -> dict[str, Any]:
 async def supervisor_agent(state: InvestigationState) -> dict[str, Any]:
     """调用主管 Agent 生成动态调查计划。"""
 
+    workspace = WorkspaceRef.model_validate(state["workspace"])
+    workspace_snapshot = await asyncio.to_thread(_build_workspace_snapshot, workspace)
     result = await _execute(
         "supervisor",
         "supervisor_agent",
@@ -43,6 +46,7 @@ async def supervisor_agent(state: InvestigationState) -> dict[str, Any]:
             "bug": state["bug"],
             "triage": state["triage"],
             "workspace": state["workspace"],
+            "workspace_snapshot": workspace_snapshot,
         },
     )
     return {
@@ -54,6 +58,8 @@ async def investigator_agent(state: InvestigationState) -> dict[str, Any]:
     """执行主管分发的单个调查任务。"""
 
     task = state["investigation_task"]
+    workspace = WorkspaceRef.model_validate(state["workspace"])
+    workspace_snapshot = await asyncio.to_thread(_build_workspace_snapshot, workspace)
     result = await _execute(
         "investigator",
         f"investigator:{task['id']}",
@@ -62,6 +68,7 @@ async def investigator_agent(state: InvestigationState) -> dict[str, Any]:
             "bug": state["bug"],
             "investigation_task": task,
             "workspace": state["workspace"],
+            "workspace_snapshot": workspace_snapshot,
         },
     )
     return {"investigation_results": [result]}
@@ -83,6 +90,8 @@ def aggregate_investigation(state: BugFixState) -> dict[str, Any]:
 async def fixer_agent(state: RepairState) -> dict[str, Any]:
     """让代码 Fixer 按修复计划修改生产代码。"""
 
+    workspace = WorkspaceRef.model_validate(state["workspace"])
+    workspace_snapshot = await asyncio.to_thread(_build_workspace_snapshot, workspace)
     result = await _execute(
         "fixer",
         f"fixer:{state['iteration']}",
@@ -90,6 +99,7 @@ async def fixer_agent(state: RepairState) -> dict[str, Any]:
         {
             "bug": state["bug"],
             "investigation_results": state.get("investigation_results", []),
+            "workspace_snapshot": workspace_snapshot,
             "repair_plan": state["repair_plan"],
             "validation_feedback": state.get("validation_feedback", []),
             "iteration": state["iteration"],
@@ -108,6 +118,8 @@ def begin_repair_iteration(state: RepairState) -> dict[str, Any]:
 async def repair_supervisor_agent(state: RepairState) -> dict[str, Any]:
     """由修复主管把根因拆分为代码任务、测试任务和验收标准。"""
 
+    workspace = WorkspaceRef.model_validate(state["workspace"])
+    workspace_snapshot = await asyncio.to_thread(_build_workspace_snapshot, workspace)
     result = await _execute(
         "repair_supervisor",
         f"repair_supervisor:{state['iteration']}",
@@ -115,6 +127,7 @@ async def repair_supervisor_agent(state: RepairState) -> dict[str, Any]:
         {
             "bug": state["bug"],
             "investigation_results": state.get("investigation_results", []),
+            "workspace_snapshot": workspace_snapshot,
             "validation_feedback": state.get("validation_feedback", []),
             "iteration": state["iteration"],
             "workspace": state["workspace"],
@@ -330,7 +343,106 @@ async def _execute(
             f"只读 Agent {agent_id} 修改了运行工作区，已阻止该 Run 继续执行"
         )
     if result.status != AgentStatus.SUCCEEDED:
-        raise RuntimeError(
-            f"Agent {agent_id} 执行失败：{result.error_code} {result.error_message}"
-        )
+        raise RuntimeError(_agent_failure_message(agent_id, result))
     return result.structured_output
+
+
+def _agent_failure_message(agent_id: str, result: Any) -> str:
+    """生成可排障的 Agent 失败信息。
+
+    真实 Hermes 失败时，最关键的线索通常是 remote_run_id 和 raw_output。
+    之前这里只保留 error_code/error_message，导致用户在 LangGraph 里只能看到
+    `HTTP 500`，却无法继续追查 Hermes 远端 Run 或模型网关原始响应。
+    """
+
+    parts = [
+        f"Agent {agent_id} 执行失败：{result.error_code} {result.error_message}"
+    ]
+    if result.remote_run_id:
+        parts.append(f"remote_run_id={result.remote_run_id}")
+    if result.runtime:
+        parts.append(f"runtime={result.runtime}")
+    if result.provider:
+        parts.append(f"provider={result.provider}")
+    if result.model:
+        parts.append(f"model={result.model}")
+    if getattr(result, "attempts", 1) > 1:
+        parts.append(f"attempts={result.attempts}")
+    raw_output = str(getattr(result, "raw_output", "") or "").strip()
+    if raw_output and raw_output not in str(result.error_message):
+        parts.append(f"raw_output={raw_output[-2000:]}")
+    return "；".join(parts)
+
+
+def _build_workspace_snapshot(workspace: WorkspaceRef) -> dict[str, Any]:
+    """为轻量调查阶段生成确定性项目快照，避免 Hermes 自主全仓探索。
+
+    快照只包含小型文本文件和 Python 源/测试片段。它不是完整代码索引，而是给
+    supervisor/investigator 提供足够的初始证据，让调查阶段可以在无工具模式下完成。
+    完整测试仍由 validation 子图的沙箱测试负责。
+    """
+
+    root = workspace.host_path.resolve()
+    candidate_paths = _snapshot_candidate_paths(root)
+    files: list[dict[str, Any]] = []
+    total_chars = 0
+    max_total_chars = 30_000
+    max_file_chars = 6_000
+
+    for path in candidate_paths:
+        if total_chars >= max_total_chars:
+            break
+        try:
+            resolved = path.resolve()
+            if not resolved.is_file() or not resolved.is_relative_to(root):
+                continue
+            text = resolved.read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            continue
+        remaining = max_total_chars - total_chars
+        excerpt = text[: min(max_file_chars, remaining)]
+        total_chars += len(excerpt)
+        relative_path = resolved.relative_to(root).as_posix()
+        files.append(
+            {
+                "path": relative_path,
+                "size_bytes": resolved.stat().st_size,
+                "truncated": len(excerpt) < len(text),
+                "content": excerpt,
+            }
+        )
+
+    return {
+        "root": workspace.agent_path.as_posix(),
+        "files": files,
+        "file_count": len(files),
+        "truncated": total_chars >= max_total_chars,
+    }
+
+
+def _snapshot_candidate_paths(root: Path) -> list[Path]:
+    """按对 Bug 定位的价值排序，选择少量适合塞给模型的文件。"""
+
+    priority_names = (
+        "BUG.md",
+        "README.md",
+        "README.rst",
+        "pyproject.toml",
+    )
+    candidates: list[Path] = [root / name for name in priority_names]
+    for folder_name in ("src", "tests"):
+        folder = root / folder_name
+        if not folder.is_dir():
+            continue
+        candidates.extend(sorted(folder.rglob("*.py")))
+    # 去重并限制数量，避免真实项目过大时污染上下文。
+    seen: set[Path] = set()
+    result: list[Path] = []
+    for path in candidates:
+        if path in seen:
+            continue
+        seen.add(path)
+        result.append(path)
+        if len(result) >= 16:
+            break
+    return result

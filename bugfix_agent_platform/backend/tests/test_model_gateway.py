@@ -5,11 +5,19 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+import httpx
+import pytest
 from pydantic import SecretStr
 
 from bugfix_platform.model_gateway.app import (
     _anthropic_to_openai_response,
+    _append_gateway_diagnostic,
+    _diagnostics_path,
+    _forward_headers,
+    _gateway_error_payload,
+    _gateway_error_response,
     _join_url,
+    _model_probe_response,
     _openai_to_anthropic_payload,
     _override_model,
 )
@@ -71,6 +79,139 @@ def test_gateway_join_url_avoids_duplicate_v1_prefix() -> None:
         _join_url("https://api.deepseek.com/v1", "/v1/chat/completions")
         == "https://api.deepseek.com/v1/chat/completions"
     )
+
+
+def test_gateway_drops_stale_content_length_when_forwarding() -> None:
+    """网关改写模型字段后，必须让 HTTP 客户端重新计算 Content-Length。"""
+
+    request = httpx.Request(
+        "POST",
+        "http://gateway.test/chat/completions",
+        headers={
+            "Host": "gateway.test",
+            "Authorization": "Bearer internal",
+            "Content-Length": "12",
+            "Content-Type": "application/json",
+        },
+    )
+    config = ModelGatewayConfig(api_key=SecretStr("sk-upstream"))
+
+    headers = _forward_headers(request, config)  # type: ignore[arg-type]
+    normalized = {key.lower(): value for key, value in headers.items()}
+
+    assert "Content-Length" not in headers
+    assert "content-length" not in normalized
+    assert headers["Authorization"] == "Bearer sk-upstream"
+    assert normalized["content-type"] == "application/json"
+
+
+def test_gateway_handles_hermes_model_probe_locally() -> None:
+    """Hermes 的模型探测接口不应继续转发到 DeepSeek。"""
+
+    config = ModelGatewayConfig(
+        provider="deepseek",
+        api_key=SecretStr("sk-test"),
+        model="deepseek-v4-pro",
+    )
+
+    models = _model_probe_response("api/v1/models", config)
+    tags = _model_probe_response("api/tags", config)
+    props = _model_probe_response("v1/props", config)
+    version = _model_probe_response("version", config)
+
+    assert models is not None
+    assert json.loads(models.body)["data"][0]["id"] == "deepseek-v4-pro"
+    assert tags is not None
+    assert json.loads(tags.body)["models"][0]["model"] == "deepseek-v4-pro"
+    assert props is not None
+    assert json.loads(props.body)["supports_tools"] is True
+    assert version is not None
+    assert json.loads(version.body)["version"] == "bugfix-model-gateway"
+
+
+def test_gateway_wraps_upstream_error_without_secret() -> None:
+    """上游模型错误应带诊断信息，但不能泄漏 API Key。"""
+
+    config = ModelGatewayConfig(
+        provider="deepseek",
+        api_key=SecretStr("sk-sensitive"),
+        model="deepseek-v4-pro",
+    )
+    upstream_response = httpx.Response(
+        402,
+        json={"error": {"message": "Insufficient Balancer", "type": "payment_required"}},
+        headers={"x-request-id": "req-123"},
+    )
+
+    response = _gateway_error_response(
+        upstream_response,
+        upstream_response.content,
+        config=config,
+        path="v1/chat/completions",
+    )
+    payload = json.loads(response.body)
+
+    assert response.status_code == 402
+    assert payload["error"]["provider"] == "deepseek"
+    assert payload["error"]["configured_model"] == "deepseek-v4-pro"
+    assert payload["error"]["upstream_status_code"] == 402
+    assert payload["error"]["upstream_body"]["error"]["message"] == "Insufficient Balancer"
+    assert "sk-sensitive" not in response.body.decode()
+
+
+def test_gateway_error_payload_is_reusable_and_sanitized() -> None:
+    """错误响应和诊断日志共用结构，不能包含密钥。"""
+
+    config = ModelGatewayConfig(
+        provider="openai",
+        api_key=SecretStr("sk-sensitive"),
+        model="gpt-5.1",
+    )
+    upstream_response = httpx.Response(
+        401,
+        json={"error": {"message": "invalid api key"}},
+        headers={"request-id": "req-openai"},
+    )
+
+    payload = _gateway_error_payload(
+        upstream_response,
+        upstream_response.content,
+        config=config,
+        path="v1/chat/completions",
+    )
+    serialized = json.dumps(payload, ensure_ascii=False)
+
+    assert payload["error"]["provider"] == "openai"
+    assert payload["error"]["upstream_request_id"] == "req-openai"
+    assert payload["error"]["upstream_body"]["error"]["message"] == "invalid api key"
+    assert "sk-sensitive" not in serialized
+
+
+@pytest.mark.asyncio
+async def test_gateway_appends_diagnostic_log(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """模型网关诊断日志应写入配置目录，便于 Docker 宿主机读取。"""
+
+    config_path = tmp_path / "model-gateway" / "config.json"
+    monkeypatch.setenv("BUGFIX_MODEL_GATEWAY_CONFIG", str(config_path))
+
+    await _append_gateway_diagnostic(
+        {
+            "event": "upstream_model_error",
+            "provider": "deepseek",
+            "configured_model": "deepseek-v4-pro",
+            "message": "HTTP 500",
+        }
+    )
+
+    assert _diagnostics_path() == config_path.parent / "gateway-diagnostics.jsonl"
+    content = _diagnostics_path().read_text(encoding="utf-8")
+    payload = json.loads(content)
+    assert payload["event"] == "upstream_model_error"
+    assert payload["provider"] == "deepseek"
+    assert payload["configured_model"] == "deepseek-v4-pro"
 
 
 def test_anthropic_adapter_converts_openai_request() -> None:

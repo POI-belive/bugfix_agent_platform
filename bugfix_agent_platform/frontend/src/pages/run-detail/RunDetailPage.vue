@@ -6,6 +6,7 @@ import {
   PhClock,
   PhGitDiff,
   PhPause,
+  PhSparkle,
   PhStop,
   PhWarning,
 } from '@phosphor-icons/vue'
@@ -55,6 +56,30 @@ const selectedDefinition = computed(() =>
 )
 const hasPlatformErrors = computed(
   () => Array.isArray(state.value.platform_errors) && state.value.platform_errors.length > 0,
+)
+const skillObservation = computed(() => {
+  const value = state.value.skill_observation
+  return value && typeof value === 'object' ? value as Record<string, unknown> : null
+})
+const skillSummary = computed(() => {
+  const summary = skillObservation.value?.summary
+  return summary && typeof summary === 'object' ? summary as Record<string, unknown> : {}
+})
+const generatedDelta = computed(() => {
+  const delta = skillObservation.value?.generated_delta
+  return delta && typeof delta === 'object' ? delta as Record<string, unknown[]> : {}
+})
+const toRecordList = (value: unknown): Record<string, unknown>[] =>
+  Array.isArray(value)
+    ? value.filter((item): item is Record<string, unknown> =>
+      Boolean(item) && typeof item === 'object',
+    )
+    : []
+const skillConflicts = computed(() =>
+  toRecordList(skillObservation.value?.conflicts),
+)
+const skillWarnings = computed(() =>
+  toRecordList(skillObservation.value?.warnings),
 )
 const displayRunStatus = computed(() => {
   if (runStore.activeInterrupt) return 'interrupted'
@@ -261,6 +286,85 @@ async function cancelRun(): Promise<void> {
                   <h3>修复摘要</h3>
                 </div>
                 <pre class="json-view">{{ formatJson(state.repair ?? state.code_repair) }}</pre>
+              </section>
+            </div>
+          </ElTabPane>
+          <ElTabPane name="skills">
+            <template #label>
+              <PhSparkle :size="15" />Skill 学习
+            </template>
+            <div class="skill-grid">
+              <section class="surface skill-panel span-two">
+                <div class="surface-header">
+                  <h3>Skill 观测摘要</h3>
+                </div>
+                <div
+                  v-if="skillObservation"
+                  class="skill-summary"
+                >
+                  <div>
+                    <strong>{{ Number(skillSummary.project_skill_count ?? 0) }}</strong>
+                    <span>项目 Skill</span>
+                  </div>
+                  <div>
+                    <strong>{{ Number(skillSummary.generated_skill_count_before ?? 0) }}</strong>
+                    <span>运行前生成 Skill</span>
+                  </div>
+                  <div>
+                    <strong>{{ Number(skillSummary.generated_skill_count_after ?? 0) }}</strong>
+                    <span>运行后生成 Skill</span>
+                  </div>
+                  <div class="is-positive">
+                    <strong>{{ Number(skillSummary.generated_added_count ?? 0) }}</strong>
+                    <span>新增</span>
+                  </div>
+                  <div>
+                    <strong>{{ Number(skillSummary.generated_modified_count ?? 0) }}</strong>
+                    <span>修改</span>
+                  </div>
+                  <div :class="{ 'is-danger': skillSummary.project_mutated }">
+                    <strong>{{ skillSummary.project_mutated ? '是' : '否' }}</strong>
+                    <span>项目 Skill 被污染</span>
+                  </div>
+                </div>
+                <div
+                  v-else
+                  class="empty-state"
+                >
+                  <div>
+                    <PhSparkle :size="34" />
+                    <div>尚未记录 Skill 观测</div>
+                    <small>验证通过后会先执行 Skill 观测，再进入人工审批。</small>
+                  </div>
+                </div>
+              </section>
+
+              <section class="surface skill-panel">
+                <div class="surface-header">
+                  <h3>Generated Skill 变化</h3>
+                </div>
+                <pre class="json-view">{{ formatJson(generatedDelta) }}</pre>
+              </section>
+              <section class="surface skill-panel">
+                <div class="surface-header">
+                  <h3>冲突与告警</h3>
+                </div>
+                <pre class="json-view">{{ formatJson({ conflicts: skillConflicts, warnings: skillWarnings }) }}</pre>
+              </section>
+              <section class="surface skill-panel span-two">
+                <div class="surface-header">
+                  <h3>观测目录</h3>
+                </div>
+                <dl class="skill-paths">
+                  <div>
+                    <dt>项目 Skill</dt>
+                    <dd>{{ skillObservation?.project_root ?? '未知' }}</dd>
+                  </div>
+                  <div>
+                    <dt>Hermes 生成 Skill</dt>
+                    <dd>{{ skillObservation?.generated_root ?? '未知' }}</dd>
+                  </div>
+                </dl>
               </section>
             </div>
           </ElTabPane>
@@ -473,6 +577,86 @@ async function cancelRun(): Promise<void> {
 
 .span-two {
   grid-column: span 2;
+}
+
+.skill-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.skill-panel {
+  min-width: 0;
+}
+
+.skill-panel .json-view {
+  max-height: 360px;
+  border: 0;
+  border-radius: 0 0 9px 9px;
+}
+
+.skill-summary {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 10px;
+  padding: 14px;
+}
+
+.skill-summary > div {
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--bg-subtle);
+}
+
+.skill-summary strong {
+  display: block;
+  overflow: hidden;
+  color: var(--text-primary);
+  font: 17px var(--font-mono);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.skill-summary span {
+  display: block;
+  margin-top: 5px;
+  color: var(--text-muted);
+  font-size: 9px;
+}
+
+.skill-summary .is-positive strong {
+  color: var(--success);
+}
+
+.skill-summary .is-danger strong {
+  color: var(--danger);
+}
+
+.skill-paths {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 14px;
+}
+
+.skill-paths div {
+  min-width: 0;
+}
+
+.skill-paths dt {
+  color: var(--text-muted);
+  font-size: 9px;
+}
+
+.skill-paths dd {
+  overflow: hidden;
+  margin: 5px 0 0;
+  color: var(--text-secondary);
+  font: 10px var(--font-mono);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .state-surface {

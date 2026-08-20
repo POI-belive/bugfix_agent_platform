@@ -4,6 +4,9 @@ Bug 单：
 调查结果：
 {{ investigation_results | tojson(indent=2) }}
 
+平台预扫描的工作区快照：
+{{ workspace_snapshot | tojson(indent=2) }}
+
 上一轮验证反馈：
 {{ validation_feedback | default([], true) | tojson(indent=2) }}
 

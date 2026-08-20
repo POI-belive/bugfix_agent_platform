@@ -12,6 +12,7 @@ from bugfix_platform.application.ports.repository import RepositoryProvider
 from bugfix_platform.application.ports.test_runner import TestRunner
 from bugfix_platform.application.reliability import RetryPolicy
 from bugfix_platform.application.services.agent_service import AgentService
+from bugfix_platform.application.services.skill_observer import SkillObserver
 from bugfix_platform.config import Settings, get_settings
 from bugfix_platform.infrastructure.artifacts.local import LocalArtifactStore
 from bugfix_platform.infrastructure.repositories.local_directory import (
@@ -34,6 +35,7 @@ class ServiceContainer:
     repository: RepositoryProvider
     test_runner: TestRunner
     artifacts: ArtifactStore
+    skill_observer: SkillObserver
 
 
 _container: ServiceContainer | None = None
@@ -94,12 +96,17 @@ def build_container(settings: Settings | None = None) -> ServiceContainer:
         agent_workspace_root=current.agent_workspace_root,
     )
     artifacts = LocalArtifactStore(current.artifact_root)
+    skill_observer = SkillObserver(
+        project_root=current.project_skill_root,
+        generated_root=current.generated_skill_root,
+    )
     catalog = AgentCatalog(current.resource_root)
     return ServiceContainer(
         agent_service=AgentService(catalog, runtime),
         repository=repository,
         test_runner=test_runner,
         artifacts=artifacts,
+        skill_observer=skill_observer,
     )
 
 

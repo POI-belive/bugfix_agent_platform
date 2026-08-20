@@ -146,6 +146,24 @@ Reviewer 批准只是质量门禁的输入之一。文件声明、敏感路径�
 重试通过 AgentRuntime/TestRunner 装饰器实现，不写入 LangGraph 节点。只重试 Adapter
 明确分类的暂时性错误，使用指数退避并向 Studio/Trace 发出统一事件。
 
+### ADR-021：现阶段暂不接入数据库，后续优先 PostgreSQL
+
+状态：Accepted
+
+当前测试版继续使用 `langgraph dev`、本地文件和 LangSmith Trace 完成开发验证，暂不接入
+业务数据库，避免在 M4 Skill 观测、真实样例验收和 GitLab 预留完成前过早增加持久化复杂度。
+
+后续进入正式服务化或需要长期保存 Run、Checkpoint、Artifact 索引、Skill 事件和审计日志时，
+优先采用 PostgreSQL，而不是 MySQL。原因：
+
+- PostgreSQL 官方 Docker 镜像成熟，Compose 部署和数据卷持久化简单，适合开发机和服务器保持一致。
+- LangGraph / LangSmith / Agent Server 生态对 PostgreSQL 支持更常见，Standalone Agent Server 官方路径也需要 PostgreSQL。
+- Agent 运行数据包含大量半结构化字段，例如节点输入输出、质量门禁明细、工具调用、Skill Diff 和错误上下文；PostgreSQL JSONB、索引和事务能力更适合这类数据。
+- 后续如需向量检索、全文检索、审计查询或运行分析，PostgreSQL 扩展生态更顺滑。
+
+MySQL 仍作为可选方案保留；如果未来团队运维约束明确要求 MySQL，可通过 Repository/Store
+接口替换具体实现，不修改 LangGraph 工作流和领域模型。
+
 ## 2. 阻塞问题
 
 ### Q-001：Tracing 数据范围

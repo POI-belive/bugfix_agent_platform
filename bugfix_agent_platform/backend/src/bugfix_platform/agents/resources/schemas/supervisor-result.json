@@ -8,7 +8,7 @@
     "tasks": {
       "type": "array",
       "minItems": 1,
-      "maxItems": 4,
+      "maxItems": 2,
       "items": {
         "type": "object",
         "additionalProperties": false,
@@ -22,4 +22,3 @@
     }
   }
 }
-

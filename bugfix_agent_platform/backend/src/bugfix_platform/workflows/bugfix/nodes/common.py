@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 import shlex
 import uuid
@@ -166,7 +167,7 @@ def _build_bug_ticket(state: BugFixState) -> BugTicket:
     )
 
 
-def intake(state: BugFixState) -> dict[str, Any]:
+async def intake(state: BugFixState) -> dict[str, Any]:
     """校验输入并创建隔离工作区；同一 Run 恢复时保持幂等。"""
 
     run_id = state.get("run_id") or uuid.uuid4().hex
@@ -174,7 +175,16 @@ def intake(state: BugFixState) -> dict[str, Any]:
     source = Path(state["project_path"])
     if not source.is_absolute():
         source = get_settings().local_projects_root / source
-    workspace = get_container().repository.prepare_workspace(source, run_id)
+    services = get_container()
+    workspace = await asyncio.to_thread(
+        services.repository.prepare_workspace,
+        source,
+        run_id,
+    )
+    skill_observation = await asyncio.to_thread(
+        services.skill_observer.begin_run,
+        run_id,
+    )
 
     command = state.get("test_command", ["python", "-m", "pytest", "-q"])
     normalized_command = shlex.split(command) if isinstance(command, str) else command
@@ -188,8 +198,36 @@ def intake(state: BugFixState) -> dict[str, Any]:
         "test_command": normalized_command,
         "iteration": state.get("iteration", 0),
         "risk_override": state.get("risk_override", False),
+        "skill_observation": skill_observation,
         "final_status": "running",
         "diagnostics": [{"stage": "intake", "message": "输入与隔离工作区已准备"}],
+    }
+
+
+async def observe_skills(state: BugFixState) -> dict[str, Any]:
+    """记录 Hermes 生成 Skill 在本次 Run 中的变化。"""
+
+    observation = await asyncio.to_thread(
+        get_container().skill_observer.complete_run,
+        state["run_id"],
+        state.get("skill_observation", {}),
+    )
+    summary = observation.get("summary", {})
+    generated_added = int(summary.get("generated_added_count", 0))
+    generated_modified = int(summary.get("generated_modified_count", 0))
+    conflict_count = int(summary.get("conflict_count", 0))
+    return {
+        "skill_observation": observation,
+        "diagnostics": [
+            {
+                "stage": "skill_observation",
+                "message": (
+                    "Skill 观测完成："
+                    f"新增 {generated_added}，修改 {generated_modified}，"
+                    f"冲突 {conflict_count}"
+                ),
+            }
+        ],
     }
 
 
@@ -238,6 +276,7 @@ def human_approval(state: BugFixState) -> dict[str, Any]:
         "review": state["review"],
         "review_results": state.get("review_results", []),
         "quality_gate_report": state.get("quality_gate_report", {}),
+        "skill_observation": state.get("skill_observation", {}),
         "response_schema": {
             "type": "object",
             "required": ["approved"],
@@ -314,6 +353,7 @@ def deliver(state: BugFixState) -> dict[str, Any]:
         "review": state["review"],
         "quality_gate_report": state.get("quality_gate_report", {}),
         "approval": state["approval"],
+        "skill_observation": state.get("skill_observation", {}),
     }
     summary_path = services.artifacts.write_json(state["run_id"], "summary.json", summary)
     return {

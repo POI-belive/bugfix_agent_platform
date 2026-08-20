@@ -24,6 +24,7 @@
 - 表单化发起 Bug 修复，不需要手写 LangGraph Input JSON。
 - 人工信息补充和 Patch 审批工作台，不需要手写 Interrupt JSON。
 - 运行列表、质量门禁摘要、原始 State 调试视图和平台健康检查。
+- M6 Python 真实 Bug 样例与自动化验收，覆盖成功修复、返工、人工补充和 Reviewer 拒绝。
 
 ## 快速验证
 
@@ -33,6 +34,14 @@ python -m pip install -e './backend[dev,sandbox]'
 ./scripts/doctor.sh
 ./scripts/check.sh
 ```
+
+M6 样例专项验收：
+
+```bash
+pytest backend/tests/test_m6_samples.py -q
+```
+
+样例说明见 [M6 真实 Bug 样例验收](backend/docs/08-m6-samples.md)。
 
 首次创建环境也可直接使用 `backend/environment.yml`：
 
@@ -147,6 +156,7 @@ intake
   → reviewer_agent || test_reviewer_agent
   → aggregate_reviews
   → quality_gate
+→ observe_skills
 → human_approval
 ```
 

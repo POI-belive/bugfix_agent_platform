@@ -8,6 +8,7 @@ from typing import Any
 import httpx
 import pytest
 
+from bugfix_platform.application.errors import RetryableExternalServiceError
 from bugfix_platform.application.ports.agent_runtime import AgentRequest
 from bugfix_platform.domain.models import AgentStatus, WorkspaceRef
 from bugfix_platform.infrastructure.runtimes.hermes import (
@@ -185,6 +186,122 @@ async def test_hermes_non_json_output_falls_back_for_test_engineer() -> None:
     await client.aclose()
 
 
+@pytest.mark.asyncio
+async def test_hermes_failed_run_collects_events_diagnostics() -> None:
+    """Run 详情只有顶层 500 时，应补查 events 获取真实上游错误。"""
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.method == "POST" and request.url.path == "/v1/runs":
+            return httpx.Response(200, json={"run_id": "remote-failed"})
+        if request.method == "GET" and request.url.path == "/v1/runs/remote-failed":
+            return httpx.Response(
+                200,
+                json={
+                    "status": "failed",
+                    "model": "bugfix-readonly",
+                    "error": "HTTP 500: Internal Server Error",
+                },
+            )
+        if (
+            request.method == "GET"
+            and request.url.path == "/v1/runs/remote-failed/events"
+        ):
+            return httpx.Response(
+                200,
+                json={
+                    "events": [
+                        {"type": "tool_started", "name": "model_gateway"},
+                        {
+                            "type": "tool_failed",
+                            "error": {
+                                "type": "upstream_model_error",
+                                "upstream_status_code": 402,
+                                "upstream_body": {
+                                    "error": {"message": "Insufficient Balancer"}
+                                },
+                            },
+                        },
+                    ]
+                },
+            )
+        raise AssertionError(f"未预期请求：{request.method} {request.url.path}")
+
+    events: list[dict[str, Any]] = []
+
+    async def collect(event: dict[str, Any]) -> None:
+        events.append(event)
+
+    client = httpx.AsyncClient(
+        base_url="http://hermes.test",
+        transport=httpx.MockTransport(handler),
+    )
+    runtime = HermesHttpRuntime(
+        base_url="http://hermes.test",
+        api_key="test-secret",
+        model="deepseek-v4-pro",
+        poll_interval_seconds=0.01,
+        client=client,
+    )
+
+    result = await runtime.execute(request_fixture(), collect)
+
+    assert result.status == AgentStatus.FAILED
+    assert result.remote_run_id == "remote-failed"
+    assert result.model == "bugfix-readonly"
+    assert "HTTP 500" in str(result.error_message)
+    assert "upstream_model_error" in str(result.error_message)
+    assert "Insufficient Balancer" in str(result.error_message)
+    assert any(event.get("event") == "hermes_failure_diagnostics" for event in events)
+    await client.aclose()
+
+
+@pytest.mark.asyncio
+async def test_hermes_timeout_includes_remote_run_diagnostics() -> None:
+    """Run 超时时不能只抛空 TimeoutError，应保留 remote_run_id。"""
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.method == "POST" and request.url.path == "/v1/runs":
+            return httpx.Response(200, json={"run_id": "remote-timeout"})
+        if request.method == "GET" and request.url.path == "/v1/runs/remote-timeout":
+            return httpx.Response(200, json={"status": "running"})
+        if (
+            request.method == "GET"
+            and request.url.path == "/v1/runs/remote-timeout/events"
+        ):
+            return httpx.Response(
+                200,
+                text='data: {"event":"model_call_started"}\n\n',
+                headers={"content-type": "text/event-stream"},
+            )
+        if (
+            request.method == "POST"
+            and request.url.path == "/v1/runs/remote-timeout/stop"
+        ):
+            return httpx.Response(200, json={"status": "stopping"})
+        raise AssertionError(f"未预期请求：{request.method} {request.url.path}")
+
+    client = httpx.AsyncClient(
+        base_url="http://hermes.test",
+        transport=httpx.MockTransport(handler),
+    )
+    runtime = HermesHttpRuntime(
+        base_url="http://hermes.test",
+        api_key="test-secret",
+        model="deepseek-v4-pro",
+        poll_interval_seconds=0.01,
+        client=client,
+    )
+    request = request_fixture().model_copy(update={"timeout_seconds": 0.02})
+
+    with pytest.raises(RetryableExternalServiceError) as captured:
+        await runtime.execute(request)
+
+    assert captured.value.code == "HERMES_RUN_TIMEOUT"
+    assert "remote_run_id=remote-timeout" in str(captured.value)
+    assert "model_call_started" in str(captured.value)
+    await client.aclose()
+
+
 @pytest.mark.parametrize(
     ("raw_output", "expected"),
     [
@@ -211,3 +328,49 @@ def test_parse_json_accepts_real_model_wrappers(
     """适配器应兼容真实模型添加的说明文字与 Markdown 围栏。"""
 
     assert HermesHttpRuntime._parse_json(raw_output) == expected
+
+
+def test_hermes_terminal_error_collects_gateway_diagnostics() -> None:
+    """Hermes 终态失败时，应保留网关透传的上游错误详情。"""
+
+    message = HermesHttpRuntime._terminal_error_message(
+        {
+            "status": "failed",
+            "error": "HTTP 500: Internal Server Error",
+            "output": {
+                "error": {
+                    "type": "upstream_model_error",
+                    "provider": "deepseek",
+                    "configured_model": "deepseek-v4-pro",
+                    "upstream_status_code": 402,
+                    "upstream_body": {
+                        "error": {"message": "Insufficient Balancer"}
+                    },
+                }
+            },
+        },
+        "failed",
+    )
+
+    assert "HTTP 500" in message
+    assert "upstream_model_error" in message
+    assert "Insufficient Balancer" in message
+
+
+def test_hermes_http_error_extracts_json_body() -> None:
+    """Hermes HTTP 错误正文为 JSON 时，应格式化后返回给平台日志。"""
+
+    response = httpx.Response(
+        500,
+        json={
+            "detail": {
+                "provider": "deepseek",
+                "upstream_body": {"error": {"message": "rate limit"}},
+            }
+        },
+    )
+
+    message = HermesHttpRuntime._response_error(response)
+
+    assert "deepseek" in message
+    assert "rate limit" in message

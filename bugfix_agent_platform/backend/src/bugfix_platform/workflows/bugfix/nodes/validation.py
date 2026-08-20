@@ -21,18 +21,41 @@ _SENSITIVE_SUFFIXES = {".key", ".pem", ".p12", ".pfx"}
 
 
 async def run_tests(state: ValidationState) -> dict[str, Any]:
-    """通过 TestRunner 执行测试，节点本身不运行 Shell。"""
+    """通过 TestRunner 执行分层测试，节点本身不运行 Shell。
+
+    验证阶段采用“先定向、后完整”的策略：
+
+    1. 优先执行修复团队建议的第一个最小相关测试命令，快速判断本 Bug 是否已修复。
+    2. 定向测试通过后，再执行用户输入的完整门禁测试命令。
+
+    两条命令相同时自动去重；任何一层失败都会立即返回，避免无意义地继续消耗沙箱时间。
+    """
 
     workspace = WorkspaceRef.model_validate(state["workspace"])
-    command = state["test_command"]
-    if isinstance(command, str):
+    settings = get_settings()
+    full_command = state["test_command"]
+    if isinstance(full_command, str):
         raise TypeError("intake 节点应已将 test_command 规范化为参数数组")
+    commands = _validation_commands(state, full_command)
+    reports: list[dict[str, Any]] = []
     try:
-        report = await get_container().test_runner.run(
-            workspace=workspace,
-            command=command,
-            timeout_seconds=600,
-        )
+        for index, command in enumerate(commands):
+            timeout_seconds = (
+                settings.targeted_test_timeout_seconds
+                if index == 0 and len(commands) > 1
+                else settings.validation_test_timeout_seconds
+            )
+            report = await get_container().test_runner.run(
+                workspace=workspace,
+                command=command,
+                timeout_seconds=timeout_seconds,
+            )
+            serialized = report.model_dump(mode="json")
+            serialized["stage"] = "targeted" if index == 0 and len(commands) > 1 else "full"
+            serialized["timeout_budget_seconds"] = timeout_seconds
+            reports.append(serialized)
+            if not report.passed or report.exit_code != 0 or report.timed_out:
+                break
     except asyncio.CancelledError:
         raise
     except Exception as exc:
@@ -41,16 +64,99 @@ async def run_tests(state: ValidationState) -> dict[str, Any]:
         return {
             "test_report": {
                 "passed": False,
-                "command": command,
+                "command": commands[0] if commands else full_command,
                 "exit_code": -1,
                 "stdout": "",
                 "stderr": "测试基础设施执行失败，未获得可信测试结果",
                 "duration_seconds": 0,
                 "timed_out": False,
+                "reports": reports,
             },
             "platform_errors": [_platform_error("sandbox_runner", exc)],
         }
-    return {"test_report": report.model_dump(mode="json")}
+    return {"test_report": _combined_test_report(reports, commands[-1])}
+
+
+def _validation_commands(
+    state: ValidationState,
+    full_command: list[str],
+) -> list[list[str]]:
+    """从修复结果中提取最多一条定向测试命令，并追加完整门禁命令。"""
+
+    commands: list[list[str]] = []
+    repair = state.get("repair", {})
+    suggested = repair.get("tests_suggested", []) if isinstance(repair, dict) else []
+    if isinstance(suggested, list):
+        for command in suggested:
+            if _is_command_list(command):
+                commands.append([str(part) for part in command])
+                break
+
+    commands.append([str(part) for part in full_command])
+    deduped: list[list[str]] = []
+    seen: set[tuple[str, ...]] = set()
+    for command in commands:
+        normalized = tuple(command)
+        if normalized and normalized not in seen:
+            deduped.append(command)
+            seen.add(normalized)
+    return deduped
+
+
+def _is_command_list(value: Any) -> bool:
+    """校验 Agent 建议的测试命令必须是非空字符串数组。"""
+
+    return isinstance(value, list) and bool(value) and all(
+        isinstance(part, str) and part.strip() for part in value
+    )
+
+
+def _combined_test_report(
+    reports: list[dict[str, Any]],
+    fallback_command: list[str],
+) -> dict[str, Any]:
+    """把分层测试报告压缩成兼容既有质量门禁的单个 TestReport 形状。"""
+
+    if not reports:
+        return {
+            "passed": False,
+            "command": fallback_command,
+            "exit_code": -1,
+            "stdout": "",
+            "stderr": "未执行任何测试命令",
+            "duration_seconds": 0,
+            "timed_out": False,
+            "reports": [],
+        }
+    last = dict(reports[-1])
+    passed = all(
+        bool(report.get("passed"))
+        and int(report.get("exit_code", -1)) == 0
+        and not bool(report.get("timed_out"))
+        for report in reports
+    )
+    last["passed"] = passed
+    last["exit_code"] = 0 if passed else int(last.get("exit_code", 1))
+    last["duration_seconds"] = sum(
+        float(report.get("duration_seconds", 0)) for report in reports
+    )
+    last["stdout"] = _join_report_streams(reports, "stdout")
+    last["stderr"] = _join_report_streams(reports, "stderr")
+    last["reports"] = reports
+    return last
+
+
+def _join_report_streams(reports: list[dict[str, Any]], key: str) -> str:
+    """保留各层测试输出，方便前端展示是哪一层失败。"""
+
+    chunks = []
+    for report in reports:
+        value = str(report.get(key, "") or "").strip()
+        if not value:
+            continue
+        stage = str(report.get("stage", "test"))
+        chunks.append(f"[{stage}] {value}")
+    return "\n".join(chunks)
 
 
 async def quality_gate(state: ValidationState) -> dict[str, Any]:

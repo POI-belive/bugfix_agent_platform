@@ -16,6 +16,7 @@ from bugfix_platform.workflows.bugfix.nodes.common import (
     fail_run,
     human_approval,
     intake,
+    observe_skills,
     platform_failure,
     request_more_information,
 )
@@ -47,6 +48,7 @@ def build_graph(
     builder.add_node("aggregate_investigation", aggregate_investigation)
     builder.add_node("repair", build_repair_subgraph())
     builder.add_node("validation", build_validation_subgraph())
+    builder.add_node("observe_skills", observe_skills)
     builder.add_node("human_approval", human_approval)
     builder.add_node("deliver", deliver)
     builder.add_node("fail_run", fail_run)
@@ -60,6 +62,7 @@ def build_graph(
     builder.add_edge("aggregate_investigation", "repair")
     builder.add_edge("repair", "validation")
     builder.add_conditional_edges("validation", route_after_validation)
+    builder.add_edge("observe_skills", "human_approval")
     builder.add_conditional_edges("human_approval", route_after_approval)
     builder.add_edge("deliver", END)
     builder.add_edge("fail_run", END)

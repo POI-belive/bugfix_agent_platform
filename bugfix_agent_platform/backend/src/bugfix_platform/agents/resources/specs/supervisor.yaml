@@ -6,9 +6,13 @@ prompt:
   system: prompts/supervisor/system.md
   task: prompts/supervisor/task.md
 output_schema: schemas/supervisor-result.json
-timeout_seconds: 240
-tools:
-  - read_file
-  - search_files
-project_skills: true
+timeout_seconds: 90
+retry:
+  max_attempts: 1
+  initial_delay_seconds: 1
+  max_delay_seconds: 3
+  multiplier: 2
+  jitter_ratio: 0
+tools: []
+project_skills: false
 generated_skills: false

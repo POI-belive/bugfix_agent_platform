@@ -388,7 +388,37 @@ merge_after_approval()
 - Skill 隔离测试。
 - Python 样例仓库端到端测试。
 
-## 12. 官方参考
+## 12. 自动流程耗时预算
+
+测试版要求一次常规自动修复流程尽量控制在 20 分钟以内。平台采用“职责边界 + 分层测试”
+的方式控制耗时：
+
+- `supervisor` 只负责生成 1 到 2 个有边界的调查任务，默认不做全仓影响面审计。
+- `supervisor` 和 `investigator` 使用平台预扫描的工作区快照，不直接调用 Hermes 文件/测试工具。
+- `investigator` 只基于快照输出根因假设、证据和测试缺口；完整测试不在调查阶段执行。
+- `repair_supervisor` 和 `fixer` 使用平台预扫描的工作区快照；`fixer` 只保留 `edit_file`
+  权限，避免在修复阶段再次搜索、读取 Skill 或运行测试。
+- `fixer` 只做生产代码的最小修复，不运行完整测试，不修改测试文件。
+- `test_engineer` 只补充与当前 Bug 直接相关的回归测试，不改生产代码。
+- `validation` 先执行修复团队建议的定向测试，失败则立即返工；定向测试通过后再执行完整门禁测试。
+- `reviewer` 和 `test_reviewer` 只基于平台提供的 Diff、测试报告和调查结果审查，不再访问工作区。
+
+默认预算：
+
+| 阶段 | 默认预算 |
+| --- | ---: |
+| triage | 180s |
+| supervisor | 90s |
+| investigator | 90s |
+| repair_supervisor | 90s |
+| fixer | 180s |
+| test_engineer | 300s |
+| targeted validation test | 90s |
+| full validation test | 300s |
+| reviewer | 180s |
+| test_reviewer | 180s |
+
+## 13. 官方参考
 
 - [LangGraph 应用结构](https://docs.langchain.com/oss/python/langgraph/application-structure)
 - [LangSmith Studio](https://docs.langchain.com/langsmith/studio)
