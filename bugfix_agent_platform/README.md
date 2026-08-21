@@ -3,34 +3,226 @@
 基于 LangGraph、Vue 3 与 Hermes Agent 的多智能体 Bug 自动修复测试版。LangSmith
 继续负责底层 Trace 调试，自有前端负责日常运行、工作流观察和人工审批。
 
-当前版本已经实现：
+## 1. 日常启动方式，先看这里
 
-- LangGraph 父图与分诊、调查、修复、验证子图。
-- 主管 Agent 使用 `Send` 动态分发多个 Investigator。
-- 修复主管、代码工程师和测试工程师组成顺序协作的 Repair Team。
-- 沙箱测试后并行执行代码 Reviewer 与测试 Reviewer。
-- 确定性质量门禁检查变更声明、敏感文件、Patch 大小、测试变更和审查人数。
-- 测试失败、审查失败和人工拒绝后的真实返工循环。
-- 信息补充与最终 Patch 审批两类 `interrupt()`。
-- Hermes 与 Sandbox 共用错误分类、指数退避和重试耗尽异常。
-- Agent Spec、中文 Prompt、输出 Schema 与工作流代码分离。
-- Fake Runtime 和 Hermes Runs API Runtime 可配置替换。
-- `LOCAL_PROJECTS_ROOT` 白名单与每 Run 隔离工作区。
-- 独立 Docker Sandbox Runner。
-- 只读 Hermes 与可写 Fixer Hermes 分容器隔离。
-- 项目 Skill 只读挂载，Hermes 生成 Skill 独立持久化。
-- Vue Flow + ELK.js 父子图可视化，节点可拖动且自动避免重叠。
-- 节点输入、输出、耗时、错误和自定义进度事件的结构化查看。
-- 表单化发起 Bug 修复，不需要手写 LangGraph Input JSON。
-- 人工信息补充和 Patch 审批工作台，不需要手写 Interrupt JSON。
-- 运行列表、质量门禁摘要、原始 State 调试视图和平台健康检查。
-- M6 Python 真实 Bug 样例与自动化验收，覆盖成功修复、返工、人工补充和 Reviewer 拒绝。
+本项目开发态需要同时启动三部分：
 
-## 快速验证
+1. Docker 依赖：模型网关、Hermes readonly、Hermes fixer、Sandbox Runner。
+2. LangGraph 后端：`http://127.0.0.1:2024`。
+3. Vue 前端：`http://127.0.0.1:5173`。
+
+请在项目根目录执行：
 
 ```bash
+cd /Users/zyb/Documents/技术调研/bugfix_agent_platform
+conda activate bugfix_agent_platform
+```
+
+### 1.1 启动 Docker 依赖
+
+确认 Docker Desktop 已经打开，然后执行：
+
+```bash
+./scripts/start_dependencies.sh
+```
+
+正常情况下会看到这些容器为 `healthy`：
+
+- `bugfix-agent-platform-model-gateway-1`
+- `bugfix-agent-platform-hermes-readonly-1`
+- `bugfix-agent-platform-hermes-fixer-1`
+- `bugfix-agent-platform-sandbox-runner-1`
+
+### 1.2 启动 LangGraph 后端
+
+另开一个终端，在项目根目录执行：
+
+```bash
+cd /Users/zyb/Documents/技术调研/bugfix_agent_platform
+conda activate bugfix_agent_platform
+./scripts/start_dev.sh
+```
+
+后端地址：
+
+- API / Docs: [http://127.0.0.1:2024/docs](http://127.0.0.1:2024/docs)
+- 前端会把 `/api` 请求代理到 `http://127.0.0.1:2024`
+
+### 1.3 启动 Vue 前端
+
+再另开一个终端执行：
+
+```bash
+cd /Users/zyb/Documents/技术调研/bugfix_agent_platform
+cd frontend
+pnpm dev
+```
+
+前端地址：
+
+- [http://127.0.0.1:5173](http://127.0.0.1:5173)
+
+如果是第一次启动前端，先安装依赖：
+
+```bash
+cd /Users/zyb/Documents/技术调研/bugfix_agent_platform/frontend
+corepack enable
+pnpm install
+pnpm dev
+```
+
+如果 LangGraph 后端不是 `2024` 端口，可以指定：
+
+```bash
+VITE_AGENT_SERVER_URL=http://127.0.0.1:2025 pnpm dev
+```
+
+## 2. 启动成功检查
+
+### 2.1 检查 Docker 容器
+
+```bash
+docker ps --format 'table {{.Names}}\t{{.Status}}\t{{.Ports}}'
+```
+
+期望看到：
+
+```text
+bugfix-agent-platform-model-gateway-1      Up ... (healthy)   127.0.0.1:8088->8088/tcp
+bugfix-agent-platform-hermes-readonly-1    Up ... (healthy)   127.0.0.1:8642->8642/tcp
+bugfix-agent-platform-hermes-fixer-1       Up ... (healthy)   127.0.0.1:8643->8642/tcp
+bugfix-agent-platform-sandbox-runner-1     Up ... (healthy)   127.0.0.1:8090->8090/tcp
+```
+
+### 2.2 检查健康端点
+
+```bash
+curl http://127.0.0.1:8088/health
+curl http://127.0.0.1:8642/health
+curl http://127.0.0.1:8643/health
+curl http://127.0.0.1:8090/health
+curl -I http://127.0.0.1:2024/docs
+curl -I http://127.0.0.1:5173
+```
+
+端口含义：
+
+| 端口 | 服务 | 说明 |
+| --- | --- | --- |
+| `5173` | Vue 前端 | 工作流可视化、运行记录、人工审批 |
+| `2024` | LangGraph 后端 | 图执行、API、LangGraph docs |
+| `8088` | Model Gateway | DeepSeek/OpenAI/Claude 等模型网关 |
+| `8642` | Hermes readonly | 分诊、调查、审查等只读 Agent |
+| `8643` | Hermes fixer | 代码修复、测试生成等可写 Agent |
+| `8090` | Sandbox Runner | Docker 隔离测试执行 |
+
+## 3. 模型 API Key 配置
+
+推荐在前端页面配置模型供应商和 API Key。配置会写入模型网关，支持热更新，一般不需要
+重启后端。
+
+如果模型网关显示未配置，打开前端：
+
+```text
+http://127.0.0.1:5173
+```
+
+在模型配置入口填写：
+
+- Provider：例如 `deepseek`、`openai`、`anthropic`。
+- API Key：对应模型供应商的 Key。
+- Model：例如 `deepseek-v4-pro` 或你实际可用的模型名。
+
+左下角模型状态为绿色时，表示当前模型配置可用。
+
+## 4. 常见启动问题
+
+### 4.1 前端打不开 `5173`
+
+通常是前端没启动。执行：
+
+```bash
+cd /Users/zyb/Documents/技术调研/bugfix_agent_platform/frontend
+pnpm dev
+```
+
+### 4.2 后端打不开 `2024`
+
+通常是 LangGraph 后端没启动。执行：
+
+```bash
+cd /Users/zyb/Documents/技术调研/bugfix_agent_platform
+conda activate bugfix_agent_platform
+./scripts/start_dev.sh
+```
+
+### 4.3 Hermes、模型网关或 Sandbox 不通
+
+通常是 Docker 依赖没启动，或 Docker Desktop 没开。执行：
+
+```bash
+cd /Users/zyb/Documents/技术调研/bugfix_agent_platform
+./scripts/start_dependencies.sh
+```
+
+### 4.4 修改了 `.env`、Compose 或 Hermes 配置后不生效
+
+重新启动依赖和后端：
+
+```bash
+cd /Users/zyb/Documents/技术调研/bugfix_agent_platform
+./scripts/start_dependencies.sh
+conda activate bugfix_agent_platform
+./scripts/start_dev.sh
+```
+
+### 4.5 前端提示代理错误 `ECONNREFUSED 127.0.0.1:2024`
+
+说明前端已经启动，但后端没有启动。启动后端即可：
+
+```bash
+cd /Users/zyb/Documents/技术调研/bugfix_agent_platform
+conda activate bugfix_agent_platform
+./scripts/start_dev.sh
+```
+
+## 5. 首次环境准备
+
+如果 Conda 环境还不存在：
+
+```bash
+cd /Users/zyb/Documents/技术调研/bugfix_agent_platform
+conda env create -f backend/environment.yml
 conda activate bugfix_agent_platform
 python -m pip install -e './backend[dev,sandbox]'
+```
+
+前端首次安装依赖：
+
+```bash
+cd /Users/zyb/Documents/技术调研/bugfix_agent_platform/frontend
+corepack enable
+pnpm install
+```
+
+配置文件：
+
+- 后端配置：`backend/.env`
+- Docker/Compose 配置：`deploy/compose/.env`
+- Compose 文件：`deploy/compose/compose.yaml`
+
+如果配置文件不存在，可从示例文件复制后填写：
+
+```bash
+cp backend/.env.example backend/.env
+cp deploy/compose/.env.example deploy/compose/.env
+```
+
+## 6. 快速验证与测试
+
+```bash
+cd /Users/zyb/Documents/技术调研/bugfix_agent_platform
+conda activate bugfix_agent_platform
 ./scripts/doctor.sh
 ./scripts/check.sh
 ```
@@ -43,39 +235,35 @@ pytest backend/tests/test_m6_samples.py -q
 
 样例说明见 [M6 真实 Bug 样例验收](backend/docs/08-m6-samples.md)。
 
-首次创建环境也可直接使用 `backend/environment.yml`：
+## 7. 当前版本能力
 
-```bash
-conda env create -f backend/environment.yml
-```
+当前版本已经实现：
 
-启动开发态 Agent Server：
+- LangGraph 父图与分诊、调查、修复、验证子图。
+- 分诊、调查、修复阶段使用平台预扫描的 workspace snapshot，减少 Hermes 自主搜索循环。
+- 修复主管、代码工程师和测试工程师组成顺序协作的 Repair Team。
+- 代码 Fixer 只保留编辑权限，尽量避免在修复阶段搜索、读取 Skill 或运行测试。
+- 沙箱测试后并行执行代码 Reviewer 与测试 Reviewer。
+- 确定性质量门禁检查变更声明、敏感文件、Patch 大小、测试变更和审查人数。
+- 测试失败、审查失败和人工拒绝后的真实返工循环。
+- 信息补充与最终 Patch 审批两类 `interrupt()`。
+- Hermes 与 Sandbox 共用错误分类、指数退避和重试耗尽异常。
+- Agent Spec、中文 Prompt、输出 Schema 与工作流代码分离。
+- Fake Runtime 和 Hermes Runs API Runtime 可配置替换。
+- `LOCAL_PROJECTS_ROOT` 白名单与每 Run 隔离工作区。
+- 独立 Docker Sandbox Runner。
+- 只读 Hermes 与可写 Fixer Hermes 分容器隔离。
+- Vue Flow + ELK.js 父子图可视化，节点可拖动且自动避免重叠。
+- 节点输入、输出、耗时、错误和自定义进度事件的结构化查看。
+- 表单化发起 Bug 修复，不需要手写 LangGraph Input JSON。
+- 人工信息补充和 Patch 审批工作台，不需要手写 Interrupt JSON。
+- 运行列表、质量门禁摘要、原始 State 调试视图和平台健康检查。
+- M6 Python 真实 Bug 样例与自动化验收，覆盖成功修复、返工、人工补充和 Reviewer 拒绝。
 
-```bash
-./scripts/start_dev.sh
-```
+完整的 Fake 与 Hermes 运行步骤见 [运行手册](backend/docs/07-running.md)。
+LangSmith Studio 仍可用于底层 Trace 排错。
 
-另开一个终端启动 Vue 前端：
-
-```bash
-cd frontend
-corepack enable
-pnpm install
-pnpm dev
-```
-
-浏览器打开 [http://127.0.0.1:5173](http://127.0.0.1:5173)。前端会把 `/api`
-请求代理到 `http://127.0.0.1:2024`，API Key 只保留在后端和 Docker 环境中。
-LangSmith Studio 仍可用于底层 Trace 排错。完整的 Fake 与 Hermes 运行步骤见
-[运行手册](backend/docs/07-running.md)。
-
-如果 Agent Server 使用了其他端口，可以显式指定：
-
-```bash
-VITE_AGENT_SERVER_URL=http://127.0.0.1:2025 pnpm dev
-```
-
-### 使用 Docker 启动前端与依赖
+## 8. 使用 Docker 启动前端与依赖
 
 先正常配置 `backend/.env` 与 `deploy/compose/.env`，然后执行：
 
