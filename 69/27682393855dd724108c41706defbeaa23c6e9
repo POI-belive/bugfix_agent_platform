@@ -1,0 +1,24 @@
+bugfix_agent_platform/README.md
+  s_00213e192e557e::t_2f8d26cae676b7 6,8-12,14,17,21-23,26,29,31-34,36,38,41-42,46-53,56,58-68,74,80-266
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.22",
+  "base_commit_sha": "6927682393855dd724108c41706defbeaa23c6e9",
+  "prompts": {},
+  "humans": {
+    "h_b482b86d572014": {
+      "author": "neko <2038368045@qq.com>"
+    }
+  },
+  "sessions": {
+    "s_00213e192e557e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "019f7e7f-2537-7a21-bb61-79288c26154f",
+        "model": "gpt-5.5"
+      },
+      "human_author": "neko <2038368045@qq.com>"
+    }
+  }
+}
